@@ -55,6 +55,9 @@ export default function HomePage() {
               return (
                 <BrowseStartups
                   key={sec.id}
+                  selectedSlugs={sec.startupSlugs}
+                  maxItems={sec.maxItems}
+                  onAddStartup={() => setSellOpen(true)}
                   onSelectStartup={(s) => goToStartup(s.name)}
                 />
               );
@@ -80,6 +83,7 @@ export default function HomePage() {
               return (
                 <Top50Table
                   key={sec.id}
+                  onAddStartup={() => setSellOpen(true)}
                   onSelectRow={(row) => goToStartup(row.name)}
                 />
               );

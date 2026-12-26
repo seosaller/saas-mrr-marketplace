@@ -17,6 +17,7 @@ export interface LiveStartupRecord extends StartupListing {
   arpu?: number;
   churnRate?: number;
   weeklyHours?: number;
+  isHidden?: boolean;
 }
 
 export interface GitHubHealthResult {

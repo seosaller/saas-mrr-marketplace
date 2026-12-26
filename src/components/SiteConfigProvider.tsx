@@ -16,6 +16,8 @@ export interface HomeSectionConfig {
   subtitle?: string;
   ctaText?: string;
   ctaHref?: string;
+  startupSlugs?: string[];
+  maxItems?: number;
 }
 
 export interface ClientSiteConfig {

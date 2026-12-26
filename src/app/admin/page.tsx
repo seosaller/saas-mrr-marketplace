@@ -30,10 +30,16 @@ export default function AdminPage() {
   const { config, setConfig, refreshConfig } = useSiteConfig();
   const [tab, setTab] = useState<TabId>("brand");
   const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [editingSectionId, setEditingSectionId] = useState<string | null>(null);
   const [newSecTitle, setNewSecTitle] = useState("");
   const [newSecSub, setNewSecSub] = useState("");
   const [newSecCta, setNewSecCta] = useState("");
   const [newSecHref, setNewSecHref] = useState("/valuation");
+  const [newStName, setNewStName] = useState("");
+  const [newStCat, setNewStCat] = useState("SaaS");
+  const [newStRev, setNewStRev] = useState("3500");
+  const [newStAsk, setNewStAsk] = useState("55000");
+  const [newStDesc, setNewStDesc] = useState("");
   const [startups, setStartups] = useState<LiveStartupRecord[]>([]);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [savedToast, setSavedToast] = useState<string | null>(null);
@@ -401,89 +407,209 @@ export default function AdminPage() {
             </div>
 
             <div className="space-y-2">
-              {config.homeSections.map((sec, idx) => (
-                <div
-                  key={sec.id}
-                  draggable
-                  onDragStart={() => setDragIdx(idx)}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={() => {
-                    if (dragIdx === null || dragIdx === idx) return;
-                    const next = [...config.homeSections];
-                    const [moved] = next.splice(dragIdx, 1);
-                    next.splice(idx, 0, moved);
-                    setConfig({ ...config, homeSections: next });
-                    setDragIdx(null);
-                  }}
-                  className={`flex items-center justify-between gap-3 p-3 rounded-xl border transition-all cursor-grab active:cursor-grabbing ${
-                    dragIdx === idx
-                      ? "border-primary bg-primary/5 opacity-70"
-                      : "border-border bg-muted/20 hover:border-primary/40"
-                  }`}
-                >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <GripVertical className="w-4 h-4 text-muted-foreground shrink-0" />
-                    <span className="font-mono text-[11px] text-muted-foreground w-5">
-                      {idx + 1}.
-                    </span>
-                    <input
-                      type="text"
-                      value={sec.title}
-                      onChange={(e) => {
-                        const next = [...config.homeSections];
-                        next[idx] = { ...next[idx], title: e.target.value };
-                        setConfig({ ...config, homeSections: next });
-                      }}
-                      className="flex-1 h-8 px-2.5 rounded border border-input bg-background font-semibold text-foreground"
-                    />
-                    <span className="px-2 py-0.5 rounded bg-muted text-[10px] font-mono text-muted-foreground hidden sm:inline-block">
-                      {sec.type}
-                    </span>
-                  </div>
+              {config.homeSections.map((sec, idx) => {
+                const isEditing = editingSectionId === sec.id;
+                const selectedSlugs = sec.startupSlugs ?? [];
+                return (
+                  <div
+                    key={sec.id}
+                    draggable
+                    onDragStart={() => setDragIdx(idx)}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => {
+                      if (dragIdx === null || dragIdx === idx) return;
+                      const next = [...config.homeSections];
+                      const [moved] = next.splice(dragIdx, 1);
+                      next.splice(idx, 0, moved);
+                      setConfig({ ...config, homeSections: next });
+                      setDragIdx(null);
+                    }}
+                    className={`rounded-xl border transition-all ${
+                      dragIdx === idx
+                        ? "border-primary bg-primary/5 opacity-70"
+                        : "border-border bg-muted/20 hover:border-primary/40"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3 p-3 cursor-grab active:cursor-grabbing">
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <GripVertical className="w-4 h-4 text-muted-foreground shrink-0" />
+                        <span className="font-mono text-[11px] text-muted-foreground w-5">
+                          {idx + 1}.
+                        </span>
+                        <input
+                          type="text"
+                          value={sec.title}
+                          onChange={(e) => {
+                            const next = [...config.homeSections];
+                            next[idx] = { ...next[idx], title: e.target.value };
+                            setConfig({ ...config, homeSections: next });
+                          }}
+                          className="flex-1 h-8 px-2.5 rounded border border-input bg-background font-semibold text-foreground"
+                        />
+                        <span className="px-2 py-0.5 rounded bg-muted text-[10px] font-mono text-muted-foreground hidden sm:inline-block">
+                          {sec.type}
+                        </span>
+                      </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const next = [...config.homeSections];
-                        next[idx] = { ...next[idx], enabled: !next[idx].enabled };
-                        setConfig({ ...config, homeSections: next });
-                      }}
-                      className={`px-2.5 py-1 rounded-md text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
-                        sec.enabled
-                          ? "bg-green-500/15 text-green-700 dark:text-green-400"
-                          : "bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      {sec.enabled ? (
-                        <>
-                          <Eye className="w-3 h-3" /> Visible
-                        </>
-                      ) : (
-                        <>
-                          <EyeOff className="w-3 h-3" /> Hidden
-                        </>
-                      )}
-                    </button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditingSectionId(isEditing ? null : sec.id)
+                          }
+                          className="px-2.5 py-1 rounded-md border border-border bg-background text-[11px] font-semibold text-foreground hover:bg-accent cursor-pointer"
+                        >
+                          {isEditing ? "Done" : "Edit"}
+                        </button>
 
-                    {sec.type === "custom" && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const next = config.homeSections.filter(
-                            (x) => x.id !== sec.id
-                          );
-                          setConfig({ ...config, homeSections: next });
-                        }}
-                        className="p-1.5 rounded text-red-500 hover:bg-red-500/10 cursor-pointer"
-                        title="Delete custom section"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = [...config.homeSections];
+                            next[idx] = {
+                              ...next[idx],
+                              enabled: !next[idx].enabled,
+                            };
+                            setConfig({ ...config, homeSections: next });
+                          }}
+                          className={`px-2.5 py-1 rounded-md text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                            sec.enabled
+                              ? "bg-green-500/15 text-green-700 dark:text-green-400"
+                              : "bg-muted text-muted-foreground"
+                          }`}
+                        >
+                          {sec.enabled ? (
+                            <>
+                              <Eye className="w-3 h-3" /> Visible
+                            </>
+                          ) : (
+                            <>
+                              <EyeOff className="w-3 h-3" /> Hidden
+                            </>
+                          )}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = config.homeSections.filter(
+                              (x) => x.id !== sec.id
+                            );
+                            setConfig({ ...config, homeSections: next });
+                          }}
+                          className="p-1.5 rounded text-red-500 hover:bg-red-500/10 cursor-pointer"
+                          title="Delete section"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {isEditing && (
+                      <div className="border-t border-border p-3.5 bg-card/60 space-y-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
+                              Subtitle / Description
+                            </label>
+                            <input
+                              type="text"
+                              value={sec.subtitle ?? ""}
+                              onChange={(e) => {
+                                const next = [...config.homeSections];
+                                next[idx] = {
+                                  ...next[idx],
+                                  subtitle: e.target.value,
+                                };
+                                setConfig({ ...config, homeSections: next });
+                              }}
+                              placeholder="Optional section subtitle..."
+                              className="w-full h-8 px-2.5 rounded border border-input bg-background text-foreground"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
+                              Max Startups to Show
+                            </label>
+                            <input
+                              type="number"
+                              min={1}
+                              max={50}
+                              value={sec.maxItems ?? 6}
+                              onChange={(e) => {
+                                const next = [...config.homeSections];
+                                next[idx] = {
+                                  ...next[idx],
+                                  maxItems: Number(e.target.value) || 6,
+                                };
+                                setConfig({ ...config, homeSections: next });
+                              }}
+                              className="w-full h-8 px-2.5 rounded border border-input bg-background font-mono text-foreground"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <div className="flex items-center justify-between mb-1.5">
+                            <span className="text-[11px] font-semibold text-muted-foreground">
+                              Select Startups for this Section (
+                              {selectedSlugs.length === 0
+                                ? "All active"
+                                : `${selectedSlugs.length} selected`}
+                              )
+                            </span>
+                            {selectedSlugs.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const next = [...config.homeSections];
+                                  next[idx] = {
+                                    ...next[idx],
+                                    startupSlugs: [],
+                                  };
+                                  setConfig({ ...config, homeSections: next });
+                                }}
+                                className="text-[11px] underline text-muted-foreground hover:text-foreground cursor-pointer"
+                              >
+                                Reset to all
+                              </button>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto p-1">
+                            {startups.map((st) => {
+                              const picked = selectedSlugs.includes(st.slug);
+                              return (
+                                <button
+                                  key={st.slug}
+                                  type="button"
+                                  onClick={() => {
+                                    const nextSlugs = picked
+                                      ? selectedSlugs.filter((s) => s !== st.slug)
+                                      : [...selectedSlugs, st.slug];
+                                    const next = [...config.homeSections];
+                                    next[idx] = {
+                                      ...next[idx],
+                                      startupSlugs: nextSlugs,
+                                    };
+                                    setConfig({ ...config, homeSections: next });
+                                  }}
+                                  className={`px-2 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer ${
+                                    picked
+                                      ? "bg-primary text-primary-foreground border-primary"
+                                      : "bg-background text-muted-foreground border-border hover:text-foreground"
+                                  }`}
+                                >
+                                  {st.name}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
                     )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
@@ -559,86 +685,184 @@ export default function AdminPage() {
 
       {/* TAB 2: Startups & Homepage List */}
       {tab === "startups" && (
-        <div className="rounded-xl border border-border bg-card overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="border-b border-border bg-muted/40 text-[11px] uppercase text-muted-foreground font-semibold">
-                  <th className="py-3 px-4">Startup</th>
-                  <th className="py-3 px-3">Category</th>
-                  <th className="py-3 px-3">30d Revenue ($)</th>
-                  <th className="py-3 px-3">Asking ($)</th>
-                  <th className="py-3 px-3">Featured</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {startups.map((st) => (
-                  <tr key={st.slug} className="hover:bg-accent/40">
-                    <td className="py-2.5 px-4 font-bold text-foreground">
-                      <Link
-                        href={`/startup/${st.slug}`}
-                        className="hover:underline"
-                      >
-                        {st.name}
-                      </Link>
-                    </td>
-                    <td className="py-2.5 px-3 text-muted-foreground">
-                      {st.categoryLabel}
-                    </td>
-                    <td className="py-2.5 px-3 font-mono">
-                      <input
-                        type="number"
-                        defaultValue={st.revenue30d}
-                        onBlur={(e) =>
-                          updateStartup(st.slug, {
-                            revenue30d: Number(e.target.value),
-                          })
-                        }
-                        className="w-24 h-7 px-2 rounded border border-input bg-background font-mono"
-                      />
-                    </td>
-                    <td className="py-2.5 px-3 font-mono">
-                      <input
-                        type="number"
-                        defaultValue={st.askingPrice}
-                        onBlur={(e) =>
-                          updateStartup(st.slug, {
-                            askingPrice: Number(e.target.value),
-                          })
-                        }
-                        className="w-28 h-7 px-2 rounded border border-input bg-background font-mono"
-                      />
-                    </td>
-                    <td className="py-2.5 px-3">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateStartup(st.slug, { isPremium: !st.isPremium })
-                        }
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
-                          st.isPremium
-                            ? "bg-amber-400/20 text-amber-800 dark:text-amber-300"
-                            : "bg-muted text-muted-foreground"
-                        }`}
-                      >
-                        {st.isPremium ? "Featured" : "Standard"}
-                      </button>
-                    </td>
-                    <td className="py-2.5 px-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => deleteStartup(st.slug)}
-                        className="p-1.5 rounded text-red-500 hover:bg-red-500/10 cursor-pointer"
-                        title="Delete startup"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </td>
+        <div className="space-y-4">
+          {/* Quick + Add Startup Form */}
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!newStName.trim()) return;
+              const res = await fetch("/api/startups", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  name: newStName,
+                  category: newStCat,
+                  askingPrice: Number(newStAsk) || 50000,
+                  description: newStDesc,
+                  apiKey: "admin_verified_key",
+                }),
+              });
+              if (res.ok) {
+                setNewStName("");
+                setNewStDesc("");
+                await loadAll();
+                flashToast("Startup added to live marketplace!");
+              }
+            }}
+            className="rounded-xl border border-border bg-card p-4 space-y-3 text-xs"
+          >
+            <div className="font-bold text-sm text-foreground">
+              + Add Startup to Homepage &amp; Marketplace
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+              <input
+                type="text"
+                required
+                value={newStName}
+                onChange={(e) => setNewStName(e.target.value)}
+                placeholder="Startup name"
+                className="h-9 px-3 rounded-lg border border-input bg-background text-foreground"
+              />
+              <select
+                value={newStCat}
+                onChange={(e) => setNewStCat(e.target.value)}
+                className="h-9 px-3 rounded-lg border border-input bg-background text-foreground"
+              >
+                <option value="SaaS">SaaS</option>
+                <option value="AI">AI</option>
+                <option value="Mobile apps">Mobile apps</option>
+                <option value="Productivity">Productivity</option>
+                <option value="Marketing">Marketing</option>
+                <option value="Developer tools">Developer tools</option>
+              </select>
+              <input
+                type="number"
+                value={newStRev}
+                onChange={(e) => setNewStRev(e.target.value)}
+                placeholder="30d Revenue ($)"
+                className="h-9 px-3 rounded-lg border border-input bg-background font-mono text-foreground"
+              />
+              <input
+                type="number"
+                value={newStAsk}
+                onChange={(e) => setNewStAsk(e.target.value)}
+                placeholder="Asking Price ($)"
+                className="h-9 px-3 rounded-lg border border-input bg-background font-mono text-foreground"
+              />
+              <button
+                type="submit"
+                className="h-9 px-4 rounded-lg bg-primary text-primary-foreground font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Startup</span>
+              </button>
+            </div>
+            <input
+              type="text"
+              value={newStDesc}
+              onChange={(e) => setNewStDesc(e.target.value)}
+              placeholder="Short pitch / description (optional)"
+              className="w-full h-9 px-3 rounded-lg border border-input bg-background text-foreground"
+            />
+          </form>
+
+          <div className="rounded-xl border border-border bg-card overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-border bg-muted/40 text-[11px] uppercase text-muted-foreground font-semibold">
+                    <th className="py-3 px-4">Startup</th>
+                    <th className="py-3 px-3">Category</th>
+                    <th className="py-3 px-3">30d Revenue ($)</th>
+                    <th className="py-3 px-3">Asking ($)</th>
+                    <th className="py-3 px-3">Featured</th>
+                    <th className="py-3 px-3">Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {startups.map((st) => (
+                    <tr key={st.slug} className="hover:bg-accent/40">
+                      <td className="py-2.5 px-4 font-bold text-foreground">
+                        <Link
+                          href={`/startup/${st.slug}`}
+                          className="hover:underline"
+                        >
+                          {st.name}
+                        </Link>
+                      </td>
+                      <td className="py-2.5 px-3 text-muted-foreground">
+                        {st.categoryLabel}
+                      </td>
+                      <td className="py-2.5 px-3 font-mono">
+                        <input
+                          type="number"
+                          defaultValue={st.revenue30d}
+                          onBlur={(e) =>
+                            updateStartup(st.slug, {
+                              revenue30d: Number(e.target.value),
+                            })
+                          }
+                          className="w-24 h-7 px-2 rounded border border-input bg-background font-mono"
+                        />
+                      </td>
+                      <td className="py-2.5 px-3 font-mono">
+                        <input
+                          type="number"
+                          defaultValue={st.askingPrice}
+                          onBlur={(e) =>
+                            updateStartup(st.slug, {
+                              askingPrice: Number(e.target.value),
+                            })
+                          }
+                          className="w-28 h-7 px-2 rounded border border-input bg-background font-mono"
+                        />
+                      </td>
+                      <td className="py-2.5 px-3">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateStartup(st.slug, { isPremium: !st.isPremium })
+                          }
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
+                            st.isPremium
+                              ? "bg-amber-400/20 text-amber-800 dark:text-amber-300"
+                              : "bg-muted text-muted-foreground"
+                          }`}
+                        >
+                          {st.isPremium ? "Featured" : "Standard"}
+                        </button>
+                      </td>
+                      <td className="py-2.5 px-3">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateStartup(st.slug, { isHidden: !st.isHidden })
+                          }
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
+                            !st.isHidden
+                              ? "bg-green-500/15 text-green-700 dark:text-green-400"
+                              : "bg-muted text-muted-foreground"
+                          }`}
+                        >
+                          {st.isHidden ? "Hidden" : "Visible"}
+                        </button>
+                      </td>
+                      <td className="py-2.5 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => deleteStartup(st.slug)}
+                          className="p-1.5 rounded text-red-500 hover:bg-red-500/10 cursor-pointer"
+                          title="Delete startup"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}

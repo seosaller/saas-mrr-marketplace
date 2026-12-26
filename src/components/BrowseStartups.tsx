@@ -1,13 +1,14 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ArrowRight, ChevronDown, Eye, HandCoins, RefreshCw } from "lucide-react";
+import { ArrowRight, ChevronDown, Eye, HandCoins, Plus, RefreshCw } from "lucide-react";
 import {
   ACQUIRE_LINKS,
   BROWSE_CATEGORIES,
   BROWSE_STARTUPS,
   CATEGORY_TABS,
   StartupListing,
+  toStartupSlug,
 } from "@/data/trustmrr-data";
 import { ProviderBadge } from "./ProviderBadge";
 
@@ -15,13 +16,19 @@ type SortOption = "best" | "revenue" | "price-low" | "growth";
 
 export function BrowseStartups({
   onSelectStartup,
+  selectedSlugs,
+  maxItems = 6,
+  onAddStartup,
 }: {
   onSelectStartup: (startup: StartupListing) => void;
+  selectedSlugs?: string[];
+  maxItems?: number;
+  onAddStartup?: () => void;
 }) {
   const [activeCategory, setActiveCategory] = useState<string>("All");
   const [sortBy, setSortBy] = useState<SortOption>("best");
   const [liveList, setLiveList] = useState<StartupListing[]>(
-    BROWSE_STARTUPS.slice(0, 6)
+    BROWSE_STARTUPS.slice(0, maxItems)
   );
   const [syncing, setSyncing] = useState(false);
 
@@ -34,7 +41,13 @@ export function BrowseStartups({
       );
       if (res.ok) {
         const data = (await res.json()) as { startups: StartupListing[] };
-        setLiveList(data.startups.slice(0, 6));
+        const pool =
+          selectedSlugs && selectedSlugs.length > 0
+            ? data.startups.filter((s) =>
+                selectedSlugs.includes(toStartupSlug(s.name))
+              )
+            : data.startups;
+        setLiveList(pool.slice(0, maxItems));
       }
     } finally {
       setSyncing(false);
@@ -45,17 +58,19 @@ export function BrowseStartups({
     fetchStartups(activeCategory, sortBy);
     const id = setInterval(() => fetchStartups(activeCategory, sortBy), 30000);
     return () => clearInterval(id);
-  }, [activeCategory, sortBy]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCategory, sortBy, maxItems, selectedSlugs?.join(",")]);
 
   const filtered = liveList;
 
   return (
     <section id="browse" className="py-10 md:py-14">
       {/* Heading */}
-      <div className="mb-6">
-        <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground mb-2">
-          Browse startups with verified revenue
-        </h2>
+      <div className="mb-6 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+        <div>
+          <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground mb-2">
+            Browse startups with verified revenue
+          </h2>
         <p className="text-sm text-muted-foreground leading-relaxed flex flex-wrap items-center gap-x-1.5 gap-y-1">
           <span>Revenue, MRR and growth on every listing come straight from</span>
           <span className="inline-flex items-center gap-1 font-semibold text-foreground">
@@ -74,6 +89,17 @@ export function BrowseStartups({
           </span>
           <span>payment providers. Nothing is typed in by the seller.</span>
         </p>
+        </div>
+        {onAddStartup && (
+          <button
+            type="button"
+            onClick={onAddStartup}
+            className="h-9 px-3.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground hover:bg-accent inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Startup</span>
+          </button>
+        )}
       </div>
 
       {/* Filter Bar */}

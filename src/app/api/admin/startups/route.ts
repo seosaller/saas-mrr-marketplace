@@ -20,6 +20,7 @@ export async function PATCH(req: NextRequest) {
       momGrowth?: number;
       isPremium?: boolean;
       isAnonymous?: boolean;
+      isHidden?: boolean;
       description?: string;
     };
 

@@ -1,15 +1,17 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { AlertTriangle, ChevronDown } from "lucide-react";
+import { AlertTriangle, ChevronDown, Plus } from "lucide-react";
 import { LeaderboardRow, TOP_50_STARTUPS } from "@/data/trustmrr-data";
 
 type MetricMode = "mrr" | "growth";
 
 export function Top50Table({
   onSelectRow,
+  onAddStartup,
 }: {
   onSelectRow: (row: LeaderboardRow) => void;
+  onAddStartup?: () => void;
 }) {
   const [metric, setMetric] = useState<MetricMode>("mrr");
   const [showAll, setShowAll] = useState(false);
@@ -42,6 +44,16 @@ export function Top50Table({
         </h2>
 
         <div className="flex items-center gap-2">
+          {onAddStartup && (
+            <button
+              type="button"
+              onClick={onAddStartup}
+              className="h-9 px-3 rounded-md border border-border bg-card text-xs font-semibold text-foreground hover:bg-accent inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add</span>
+            </button>
+          )}
           <div className="relative">
             <select
               aria-label="Sort metric"

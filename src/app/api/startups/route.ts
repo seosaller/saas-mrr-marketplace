@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
   const sort = searchParams.get("sort") ?? "best";
   const q = (searchParams.get("q") ?? "").trim().toLowerCase();
 
-  let list = [...getLiveListings()];
+  let list = getLiveListings().filter((s) => !s.isHidden);
 
   if (category && category !== "All") {
     list = list.filter((s) => s.category === category);
