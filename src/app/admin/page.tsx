@@ -41,6 +41,9 @@ export default function AdminPage() {
   const [newStAsk, setNewStAsk] = useState("55000");
   const [newStDesc, setNewStDesc] = useState("");
   const [newStUrl, setNewStUrl] = useState("");
+  const [sectionAddTargetIdx, setSectionAddTargetIdx] = useState<number | null>(
+    null
+  );
   const [startups, setStartups] = useState<LiveStartupRecord[]>([]);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [savedToast, setSavedToast] = useState<string | null>(null);
@@ -597,22 +600,31 @@ export default function AdminPage() {
                                 : `${selectedSlugs.length} selected`}
                               )
                             </span>
-                            {selectedSlugs.length > 0 && (
+                            <div className="flex items-center gap-2">
                               <button
                                 type="button"
-                                onClick={() => {
-                                  const next = [...config.homeSections];
-                                  next[idx] = {
-                                    ...next[idx],
-                                    startupSlugs: [],
-                                  };
-                                  setConfig({ ...config, homeSections: next });
-                                }}
-                                className="text-[11px] underline text-muted-foreground hover:text-foreground cursor-pointer"
+                                onClick={() => setSectionAddTargetIdx(idx)}
+                                className="px-2 py-0.5 rounded bg-primary text-primary-foreground text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                               >
-                                Reset to all
+                                <Plus className="w-3 h-3" /> Add Startup
                               </button>
-                            )}
+                              {selectedSlugs.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const next = [...config.homeSections];
+                                    next[idx] = {
+                                      ...next[idx],
+                                      startupSlugs: [],
+                                    };
+                                    setConfig({ ...config, homeSections: next });
+                                  }}
+                                  className="text-[11px] underline text-muted-foreground hover:text-foreground cursor-pointer"
+                                >
+                                  Reset to all
+                                </button>
+                              )}
+                            </div>
                           </div>
                           <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto p-1">
                             {startups.map((st) => {
@@ -1289,6 +1301,128 @@ export default function AdminPage() {
             <span>Save Footer</span>
           </button>
         </form>
+      )}
+
+      {/* Popup Modal: + Add Startup directly into a Section */}
+      {sectionAddTargetIdx !== null && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setSectionAddTargetIdx(null)}
+        >
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!newStName.trim()) return;
+              const res = await fetch("/api/startups", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  name: newStName,
+                  category: newStCat,
+                  askingPrice: Number(newStAsk) || 50000,
+                  description: newStDesc,
+                  websiteUrl: newStUrl,
+                  apiKey: "admin_verified_key",
+                }),
+              });
+              if (res.ok) {
+                const data = (await res.json()) as {
+                  startup: { slug: string };
+                };
+                const targetIdx = sectionAddTargetIdx;
+                const next = [...config.homeSections];
+                const prevSlugs = next[targetIdx]?.startupSlugs ?? [];
+                next[targetIdx] = {
+                  ...next[targetIdx],
+                  startupSlugs: [...prevSlugs, data.startup.slug],
+                };
+                setConfig({ ...config, homeSections: next });
+                setNewStName("");
+                setNewStDesc("");
+                setNewStUrl("");
+                setSectionAddTargetIdx(null);
+                await loadAll();
+                flashToast("Startup added & selected in section!");
+              }
+            }}
+            className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-3 text-xs"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-foreground">
+                Add Startup to Section
+              </h3>
+              <button
+                type="button"
+                onClick={() => setSectionAddTargetIdx(null)}
+                className="text-muted-foreground hover:text-foreground cursor-pointer font-bold px-2 py-1"
+              >
+                ✕
+              </button>
+            </div>
+
+            <input
+              type="text"
+              required
+              autoFocus
+              value={newStName}
+              onChange={(e) => setNewStName(e.target.value)}
+              placeholder="Startup name *"
+              className="w-full h-9 px-3 rounded-lg border border-input bg-background text-foreground"
+            />
+            <div className="grid grid-cols-2 gap-2.5">
+              <select
+                value={newStCat}
+                onChange={(e) => setNewStCat(e.target.value)}
+                className="h-9 px-3 rounded-lg border border-input bg-background text-foreground"
+              >
+                <option value="SaaS">SaaS</option>
+                <option value="AI">AI</option>
+                <option value="Mobile apps">Mobile apps</option>
+                <option value="Productivity">Productivity</option>
+                <option value="Marketing">Marketing</option>
+                <option value="Developer tools">Developer tools</option>
+              </select>
+              <input
+                type="number"
+                value={newStAsk}
+                onChange={(e) => setNewStAsk(e.target.value)}
+                placeholder="Asking Price ($)"
+                className="h-9 px-3 rounded-lg border border-input bg-background font-mono text-foreground"
+              />
+            </div>
+            <input
+              type="text"
+              value={newStUrl}
+              onChange={(e) => setNewStUrl(e.target.value)}
+              placeholder="Website / Link URL (https://...)"
+              className="w-full h-9 px-3 rounded-lg border border-input bg-background font-mono text-foreground"
+            />
+            <input
+              type="text"
+              value={newStDesc}
+              onChange={(e) => setNewStDesc(e.target.value)}
+              placeholder="Short pitch / description"
+              className="w-full h-9 px-3 rounded-lg border border-input bg-background text-foreground"
+            />
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setSectionAddTargetIdx(null)}
+                className="h-9 px-4 rounded-lg border border-border bg-background text-foreground font-semibold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="h-9 px-4 rounded-lg bg-primary text-primary-foreground font-semibold cursor-pointer"
+              >
+                Add &amp; Select
+              </button>
+            </div>
+          </form>
+        </div>
       )}
     </main>
   );
