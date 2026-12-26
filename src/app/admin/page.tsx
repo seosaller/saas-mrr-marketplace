@@ -1,0 +1,703 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  Check,
+  Database,
+  LayoutGrid,
+  Palette,
+  Plus,
+  Save,
+  Settings,
+  ShieldCheck,
+  Trash2,
+  Users,
+} from "lucide-react";
+import { useSiteConfig } from "@/components/SiteConfigProvider";
+import { LiveStartupRecord } from "@/lib/marketplace-store";
+import { AdminUser } from "@/lib/admin-store";
+import { TrustMRRLogo } from "@/components/ProviderBadge";
+
+type TabId = "brand" | "startups" | "users" | "sponsors" | "footer";
+
+export default function AdminPage() {
+  const { config, setConfig, refreshConfig } = useSiteConfig();
+  const [tab, setTab] = useState<TabId>("brand");
+  const [startups, setStartups] = useState<LiveStartupRecord[]>([]);
+  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [savedToast, setSavedToast] = useState<string | null>(null);
+  const [newUserName, setNewUserName] = useState("");
+  const [newUserEmail, setNewUserEmail] = useState("");
+  const [newUserRole, setNewUserRole] = useState<"Buyer" | "Seller" | "Admin">("Buyer");
+
+  const flashToast = (msg: string) => {
+    setSavedToast(msg);
+    setTimeout(() => setSavedToast(null), 2600);
+  };
+
+  const loadAll = async () => {
+    const [sRes, uRes] = await Promise.all([
+      fetch("/api/admin/startups", { cache: "no-store" }),
+      fetch("/api/admin/users", { cache: "no-store" }),
+    ]);
+    if (sRes.ok) {
+      const sData = (await sRes.json()) as { startups: LiveStartupRecord[] };
+      setStartups(sData.startups);
+    }
+    if (uRes.ok) {
+      const uData = (await uRes.json()) as { users: AdminUser[] };
+      setUsers(uData.users);
+    }
+  };
+
+  useEffect(() => {
+    loadAll();
+  }, []);
+
+  const saveConfig = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const res = await fetch("/api/admin/config", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(config),
+    });
+    if (res.ok) {
+      await refreshConfig();
+      flashToast("Site configuration saved live!");
+    }
+  };
+
+  const updateStartup = async (
+    slug: string,
+    patch: Partial<LiveStartupRecord>
+  ) => {
+    const res = await fetch("/api/admin/startups", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slug, ...patch }),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as { startups: LiveStartupRecord[] };
+      setStartups(data.startups);
+      flashToast(`Updated ${slug}`);
+    }
+  };
+
+  const deleteStartup = async (slug: string) => {
+    const res = await fetch(
+      `/api/admin/startups?slug=${encodeURIComponent(slug)}`,
+      { method: "DELETE" }
+    );
+    if (res.ok) {
+      const data = (await res.json()) as { startups: LiveStartupRecord[] };
+      setStartups(data.startups);
+      flashToast(`Removed ${slug}`);
+    }
+  };
+
+  const addUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newUserName.trim() || !newUserEmail.includes("@")) return;
+    const res = await fetch("/api/admin/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: newUserName,
+        email: newUserEmail,
+        role: newUserRole,
+        verifiedBuyer: true,
+      }),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as { users: AdminUser[] };
+      setUsers(data.users);
+      setNewUserName("");
+      setNewUserEmail("");
+      flashToast("User added!");
+    }
+  };
+
+  const toggleUserVerified = async (u: AdminUser) => {
+    const res = await fetch("/api/admin/users", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: u.id, verifiedBuyer: !u.verifiedBuyer }),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as { users: AdminUser[] };
+      setUsers(data.users);
+      flashToast(`Updated ${u.name}`);
+    }
+  };
+
+  const removeUser = async (id: string) => {
+    const res = await fetch(`/api/admin/users?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      const data = (await res.json()) as { users: AdminUser[] };
+      setUsers(data.users);
+      flashToast("User removed");
+    }
+  };
+
+  return (
+    <main className="container mx-auto px-4 max-w-5xl py-8 space-y-6">
+      {/* Top Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-5">
+        <div className="flex items-center gap-3">
+          <Link
+            href="/"
+            className="p-2 rounded-lg border border-border bg-card hover:bg-accent transition-colors"
+            title="Back to site"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
+          <div className="flex items-center gap-2.5">
+            <TrustMRRLogo className="w-7 h-7" />
+            <div>
+              <h1 className="text-xl md:text-2xl font-bold text-foreground leading-tight">
+                {config.brandName} Admin Panel
+              </h1>
+              <p className="text-xs text-muted-foreground">
+                Manage branding, logo, startups, users, sponsors, and footer
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {savedToast && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-green-500/15 text-green-700 dark:text-green-300 text-xs font-semibold">
+              <Check className="w-3.5 h-3.5" />
+              {savedToast}
+            </span>
+          )}
+          <Link
+            href="/"
+            className="h-9 px-3.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground hover:bg-accent inline-flex items-center"
+          >
+            View Live Site
+          </Link>
+        </div>
+      </div>
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
+        <div className="rounded-xl border border-border bg-card p-4">
+          <div className="text-[11px] uppercase text-muted-foreground font-semibold">
+            Active Brand
+          </div>
+          <div className="text-lg font-bold text-foreground mt-1">
+            {config.brandName}
+          </div>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-4">
+          <div className="text-[11px] uppercase text-muted-foreground font-semibold">
+            Startups Listed
+          </div>
+          <div className="font-mono text-lg font-bold text-foreground mt-1">
+            {startups.length}
+          </div>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-4">
+          <div className="text-[11px] uppercase text-muted-foreground font-semibold">
+            Registered Users
+          </div>
+          <div className="font-mono text-lg font-bold text-foreground mt-1">
+            {users.length}
+          </div>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-4">
+          <div className="text-[11px] uppercase text-muted-foreground font-semibold">
+            Visitors Today
+          </div>
+          <div className="font-mono text-lg font-bold text-foreground mt-1">
+            {config.visitorsToday.toLocaleString("en-US")}
+          </div>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex items-center gap-1 overflow-x-auto bg-black/[0.06] dark:bg-white/[0.06] rounded-lg p-1">
+        {[
+          { id: "brand" as const, label: "Brand & Logo", icon: Palette },
+          { id: "startups" as const, label: "Homepage & Startups", icon: Database },
+          { id: "users" as const, label: "Users", icon: Users },
+          { id: "sponsors" as const, label: "Sidebars", icon: LayoutGrid },
+          { id: "footer" as const, label: "Footer", icon: Settings },
+        ].map((t) => {
+          const Icon = t.icon;
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`px-3 py-2 rounded-md text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer transition-all ${
+                active
+                  ? "bg-card text-foreground shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              <span>{t.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* TAB 1: Brand & Logo */}
+      {tab === "brand" && (
+        <form
+          onSubmit={saveConfig}
+          className="rounded-xl border border-border bg-card p-6 space-y-4 text-xs"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block font-semibold text-foreground mb-1">
+                Brand Name
+              </label>
+              <input
+                type="text"
+                value={config.brandName}
+                onChange={(e) =>
+                  setConfig({ ...config, brandName: e.target.value })
+                }
+                className="w-full h-9 px-3 rounded-lg border border-input bg-background text-foreground"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold text-foreground mb-1">
+                Logo Icon Color (hex)
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="color"
+                  value={config.logoColor}
+                  onChange={(e) =>
+                    setConfig({ ...config, logoColor: e.target.value })
+                  }
+                  className="h-9 w-12 rounded border border-input bg-background cursor-pointer"
+                />
+                <input
+                  type="text"
+                  value={config.logoColor}
+                  onChange={(e) =>
+                    setConfig({ ...config, logoColor: e.target.value })
+                  }
+                  className="flex-1 h-9 px-3 rounded-lg border border-input bg-background font-mono text-foreground"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block font-semibold text-foreground mb-1">
+                Custom Logo Image URL (optional, overrides star SVG)
+              </label>
+              <input
+                type="text"
+                value={config.logoUrl}
+                onChange={(e) =>
+                  setConfig({ ...config, logoUrl: e.target.value })
+                }
+                placeholder="https://example.com/logo.png"
+                className="w-full h-9 px-3 rounded-lg border border-input bg-background text-foreground"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold text-foreground mb-1">
+                Visitors Today Counter
+              </label>
+              <input
+                type="number"
+                value={config.visitorsToday}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    visitorsToday: Number(e.target.value) || 0,
+                  })
+                }
+                className="w-full h-9 px-3 rounded-lg border border-input bg-background font-mono text-foreground"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-semibold text-foreground mb-1">
+              Hero Headline
+            </label>
+            <input
+              type="text"
+              value={config.heroTitle}
+              onChange={(e) =>
+                setConfig({ ...config, heroTitle: e.target.value })
+              }
+              className="w-full h-9 px-3 rounded-lg border border-input bg-background text-foreground"
+            />
+          </div>
+
+          <div>
+            <label className="block font-semibold text-foreground mb-1">
+              Hero Subtitle
+            </label>
+            <textarea
+              rows={2}
+              value={config.heroSubtitle}
+              onChange={(e) =>
+                setConfig({ ...config, heroSubtitle: e.target.value })
+              }
+              className="w-full p-3 rounded-lg border border-input bg-background text-foreground"
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="h-10 px-5 rounded-lg bg-primary text-primary-foreground font-semibold inline-flex items-center gap-2 cursor-pointer hover:opacity-90"
+          >
+            <Save className="w-4 h-4" />
+            <span>Save Brand &amp; Hero Settings</span>
+          </button>
+        </form>
+      )}
+
+      {/* TAB 2: Startups & Homepage List */}
+      {tab === "startups" && (
+        <div className="rounded-xl border border-border bg-card overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-border bg-muted/40 text-[11px] uppercase text-muted-foreground font-semibold">
+                  <th className="py-3 px-4">Startup</th>
+                  <th className="py-3 px-3">Category</th>
+                  <th className="py-3 px-3">30d Revenue ($)</th>
+                  <th className="py-3 px-3">Asking ($)</th>
+                  <th className="py-3 px-3">Featured</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {startups.map((st) => (
+                  <tr key={st.slug} className="hover:bg-accent/40">
+                    <td className="py-2.5 px-4 font-bold text-foreground">
+                      <Link
+                        href={`/startup/${st.slug}`}
+                        className="hover:underline"
+                      >
+                        {st.name}
+                      </Link>
+                    </td>
+                    <td className="py-2.5 px-3 text-muted-foreground">
+                      {st.categoryLabel}
+                    </td>
+                    <td className="py-2.5 px-3 font-mono">
+                      <input
+                        type="number"
+                        defaultValue={st.revenue30d}
+                        onBlur={(e) =>
+                          updateStartup(st.slug, {
+                            revenue30d: Number(e.target.value),
+                          })
+                        }
+                        className="w-24 h-7 px-2 rounded border border-input bg-background font-mono"
+                      />
+                    </td>
+                    <td className="py-2.5 px-3 font-mono">
+                      <input
+                        type="number"
+                        defaultValue={st.askingPrice}
+                        onBlur={(e) =>
+                          updateStartup(st.slug, {
+                            askingPrice: Number(e.target.value),
+                          })
+                        }
+                        className="w-28 h-7 px-2 rounded border border-input bg-background font-mono"
+                      />
+                    </td>
+                    <td className="py-2.5 px-3">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateStartup(st.slug, { isPremium: !st.isPremium })
+                        }
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
+                          st.isPremium
+                            ? "bg-amber-400/20 text-amber-800 dark:text-amber-300"
+                            : "bg-muted text-muted-foreground"
+                        }`}
+                      >
+                        {st.isPremium ? "Featured" : "Standard"}
+                      </button>
+                    </td>
+                    <td className="py-2.5 px-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => deleteStartup(st.slug)}
+                        className="p-1.5 rounded text-red-500 hover:bg-red-500/10 cursor-pointer"
+                        title="Delete startup"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: Users */}
+      {tab === "users" && (
+        <div className="space-y-4">
+          <form
+            onSubmit={addUser}
+            className="rounded-xl border border-border bg-card p-4 flex flex-col sm:flex-row gap-2.5 text-xs"
+          >
+            <input
+              type="text"
+              required
+              value={newUserName}
+              onChange={(e) => setNewUserName(e.target.value)}
+              placeholder="Full name"
+              className="flex-1 h-9 px-3 rounded-lg border border-input bg-background text-foreground"
+            />
+            <input
+              type="email"
+              required
+              value={newUserEmail}
+              onChange={(e) => setNewUserEmail(e.target.value)}
+              placeholder="email@example.com"
+              className="flex-1 h-9 px-3 rounded-lg border border-input bg-background text-foreground"
+            />
+            <select
+              value={newUserRole}
+              onChange={(e) =>
+                setNewUserRole(e.target.value as "Buyer" | "Seller" | "Admin")
+              }
+              className="h-9 px-3 rounded-lg border border-input bg-background text-foreground"
+            >
+              <option value="Buyer">Buyer</option>
+              <option value="Seller">Seller</option>
+              <option value="Admin">Admin</option>
+            </select>
+            <button
+              type="submit"
+              className="h-9 px-4 rounded-lg bg-primary text-primary-foreground font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add User</span>
+            </button>
+          </form>
+
+          <div className="rounded-xl border border-border bg-card overflow-hidden">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-border bg-muted/40 text-[11px] uppercase text-muted-foreground font-semibold">
+                  <th className="py-3 px-4">Name</th>
+                  <th className="py-3 px-3">Email</th>
+                  <th className="py-3 px-3">Role</th>
+                  <th className="py-3 px-3">Verified</th>
+                  <th className="py-3 px-3">Joined</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {users.map((u) => (
+                  <tr key={u.id} className="hover:bg-accent/40">
+                    <td className="py-2.5 px-4 font-bold text-foreground">
+                      {u.name}
+                    </td>
+                    <td className="py-2.5 px-3 text-muted-foreground">
+                      {u.email}
+                    </td>
+                    <td className="py-2.5 px-3">{u.role}</td>
+                    <td className="py-2.5 px-3">
+                      <button
+                        type="button"
+                        onClick={() => toggleUserVerified(u)}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold cursor-pointer ${
+                          u.verifiedBuyer
+                            ? "bg-green-500/15 text-green-700 dark:text-green-400"
+                            : "bg-muted text-muted-foreground"
+                        }`}
+                      >
+                        <ShieldCheck className="w-3 h-3" />
+                        {u.verifiedBuyer ? "Verified" : "Unverified"}
+                      </button>
+                    </td>
+                    <td className="py-2.5 px-3 font-mono text-muted-foreground">
+                      {u.joinedAt}
+                    </td>
+                    <td className="py-2.5 px-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => removeUser(u.id)}
+                        className="p-1.5 rounded text-red-500 hover:bg-red-500/10 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: Sidebars / Sponsors */}
+      {tab === "sponsors" && (
+        <form
+          onSubmit={saveConfig}
+          className="rounded-xl border border-border bg-card p-6 space-y-5 text-xs"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-3">
+              <h3 className="font-bold text-sm text-foreground">
+                Left Sidebar Sponsors
+              </h3>
+              {config.leftSponsors.map((sp, i) => (
+                <div
+                  key={sp.id}
+                  className="p-3 rounded-lg border border-border bg-muted/20 space-y-2"
+                >
+                  <input
+                    type="text"
+                    value={sp.name}
+                    onChange={(e) => {
+                      const next = [...config.leftSponsors];
+                      next[i] = { ...next[i], name: e.target.value };
+                      setConfig({ ...config, leftSponsors: next });
+                    }}
+                    className="w-full h-8 px-2.5 rounded border border-input bg-background font-semibold"
+                  />
+                  <input
+                    type="text"
+                    value={sp.description}
+                    onChange={(e) => {
+                      const next = [...config.leftSponsors];
+                      next[i] = { ...next[i], description: e.target.value };
+                      setConfig({ ...config, leftSponsors: next });
+                    }}
+                    className="w-full h-8 px-2.5 rounded border border-input bg-background text-muted-foreground"
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-3">
+              <h3 className="font-bold text-sm text-foreground">
+                Right Sidebar Sponsors
+              </h3>
+              {config.rightSponsors.map((sp, i) => (
+                <div
+                  key={sp.id}
+                  className="p-3 rounded-lg border border-border bg-muted/20 space-y-2"
+                >
+                  <input
+                    type="text"
+                    value={sp.name}
+                    onChange={(e) => {
+                      const next = [...config.rightSponsors];
+                      next[i] = { ...next[i], name: e.target.value };
+                      setConfig({ ...config, rightSponsors: next });
+                    }}
+                    className="w-full h-8 px-2.5 rounded border border-input bg-background font-semibold"
+                  />
+                  <input
+                    type="text"
+                    value={sp.description}
+                    onChange={(e) => {
+                      const next = [...config.rightSponsors];
+                      next[i] = { ...next[i], description: e.target.value };
+                      setConfig({ ...config, rightSponsors: next });
+                    }}
+                    className="w-full h-8 px-2.5 rounded border border-input bg-background text-muted-foreground"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            className="h-10 px-5 rounded-lg bg-primary text-primary-foreground font-semibold inline-flex items-center gap-2 cursor-pointer"
+          >
+            <Save className="w-4 h-4" />
+            <span>Save Sidebars</span>
+          </button>
+        </form>
+      )}
+
+      {/* TAB 5: Footer */}
+      {tab === "footer" && (
+        <form
+          onSubmit={saveConfig}
+          className="rounded-xl border border-border bg-card p-6 space-y-4 text-xs"
+        >
+          <div>
+            <label className="block font-semibold text-foreground mb-1">
+              Footer Legal Text
+            </label>
+            <input
+              type="text"
+              value={config.footerLegal}
+              onChange={(e) =>
+                setConfig({ ...config, footerLegal: e.target.value })
+              }
+              className="w-full h-9 px-3 rounded-lg border border-input bg-background text-foreground"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {config.footerGroups.map((grp, idx) => (
+              <div
+                key={idx}
+                className="p-3 rounded-lg border border-border bg-muted/20 space-y-2"
+              >
+                <input
+                  type="text"
+                  value={grp.title}
+                  onChange={(e) => {
+                    const next = [...config.footerGroups];
+                    next[idx] = { ...next[idx], title: e.target.value };
+                    setConfig({ ...config, footerGroups: next });
+                  }}
+                  className="w-full h-8 px-2.5 rounded border border-input bg-background font-bold"
+                />
+                <textarea
+                  rows={5}
+                  value={grp.links.join("\n")}
+                  onChange={(e) => {
+                    const next = [...config.footerGroups];
+                    next[idx] = {
+                      ...next[idx],
+                      links: e.target.value.split("\n").filter(Boolean),
+                    };
+                    setConfig({ ...config, footerGroups: next });
+                  }}
+                  className="w-full p-2 rounded border border-input bg-background text-[11px]"
+                />
+              </div>
+            ))}
+          </div>
+
+          <button
+            type="submit"
+            className="h-10 px-5 rounded-lg bg-primary text-primary-foreground font-semibold inline-flex items-center gap-2 cursor-pointer"
+          >
+            <Save className="w-4 h-4" />
+            <span>Save Footer</span>
+          </button>
+        </form>
+      )}
+    </main>
+  );
+}
