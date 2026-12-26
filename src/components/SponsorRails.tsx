@@ -43,29 +43,52 @@ function SponsorCard({
     );
   }
 
+  const href =
+    item.url && item.url !== "#sponsors"
+      ? item.url
+      : `/startup/${toStartupSlug(item.name)}`;
+  const isExternal = /^https?:\/\//i.test(href);
+
+  const cardClasses =
+    "border border-primary/10 rounded-lg p-3 hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-sm group transition-all duration-300 ease-in-out cursor-pointer flex flex-col items-center text-center h-full justify-center gap-1.5";
+  const cardStyle = {
+    backgroundColor: isDark ? item.bgDark : item.bgLight,
+    transform: isFlipping ? "rotateX(90deg)" : "rotateX(0deg)",
+  };
+  const inner = (
+    <>
+      <div
+        style={{ backgroundColor: item.badgeBg, color: item.badgeColor }}
+        className="w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold shadow-2xs shrink-0"
+      >
+        {item.badgeText}
+      </div>
+      <div className="font-semibold text-sm leading-tight text-foreground">
+        {item.name}
+      </div>
+      <p className="text-xs text-muted-foreground line-clamp-2 leading-snug">
+        {item.description}
+      </p>
+    </>
+  );
+
   return (
     <div style={{ perspective: "1000px" }} className="h-full">
-      <Link
-        href={`/startup/${toStartupSlug(item.name)}`}
-        style={{
-          backgroundColor: isDark ? item.bgDark : item.bgLight,
-          transform: isFlipping ? "rotateX(90deg)" : "rotateX(0deg)",
-        }}
-        className="border border-primary/10 rounded-lg p-3 hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-sm group transition-all duration-300 ease-in-out cursor-pointer flex flex-col items-center text-center h-full justify-center gap-1.5"
-      >
-        <div
-          style={{ backgroundColor: item.badgeBg, color: item.badgeColor }}
-          className="w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold shadow-2xs shrink-0"
+      {isExternal ? (
+        <a
+          href={href}
+          target="_blank"
+          rel="noreferrer"
+          style={cardStyle}
+          className={cardClasses}
         >
-          {item.badgeText}
-        </div>
-        <div className="font-semibold text-sm leading-tight text-foreground">
-          {item.name}
-        </div>
-        <p className="text-xs text-muted-foreground line-clamp-2 leading-snug">
-          {item.description}
-        </p>
-      </Link>
+          {inner}
+        </a>
+      ) : (
+        <Link href={href} style={cardStyle} className={cardClasses}>
+          {inner}
+        </Link>
+      )}
     </div>
   );
 }

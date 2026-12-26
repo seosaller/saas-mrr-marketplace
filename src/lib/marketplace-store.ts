@@ -18,6 +18,7 @@ export interface LiveStartupRecord extends StartupListing {
   churnRate?: number;
   weeklyHours?: number;
   isHidden?: boolean;
+  websiteUrl?: string;
 }
 
 export interface GitHubHealthResult {
@@ -136,6 +137,7 @@ export function getEnrichedStartupDetail(slug: string): StartupFullDetail & {
     ...base,
     name: live?.name ?? base.name,
     tagline: live?.description ?? base.tagline,
+    website: live?.websiteUrl ? live.websiteUrl.replace(/^https?:\/\//i, "") : base.website,
     revenue30d,
     revenue30dFormatted: live?.revenueFormatted ?? base.revenue30dFormatted,
     askingPrice: live?.askingPrice ?? base.askingPrice,

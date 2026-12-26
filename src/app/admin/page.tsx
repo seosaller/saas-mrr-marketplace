@@ -40,6 +40,7 @@ export default function AdminPage() {
   const [newStRev, setNewStRev] = useState("3500");
   const [newStAsk, setNewStAsk] = useState("55000");
   const [newStDesc, setNewStDesc] = useState("");
+  const [newStUrl, setNewStUrl] = useState("");
   const [startups, setStartups] = useState<LiveStartupRecord[]>([]);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [savedToast, setSavedToast] = useState<string | null>(null);
@@ -547,6 +548,44 @@ export default function AdminPage() {
                               className="w-full h-8 px-2.5 rounded border border-input bg-background font-mono text-foreground"
                             />
                           </div>
+                          <div>
+                            <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
+                              Section Link / CTA Text (optional)
+                            </label>
+                            <input
+                              type="text"
+                              value={sec.ctaText ?? ""}
+                              onChange={(e) => {
+                                const next = [...config.homeSections];
+                                next[idx] = {
+                                  ...next[idx],
+                                  ctaText: e.target.value,
+                                };
+                                setConfig({ ...config, homeSections: next });
+                              }}
+                              placeholder="e.g. View all deals"
+                              className="w-full h-8 px-2.5 rounded border border-input bg-background text-foreground"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
+                              Section Link / CTA URL (optional)
+                            </label>
+                            <input
+                              type="text"
+                              value={sec.ctaHref ?? ""}
+                              onChange={(e) => {
+                                const next = [...config.homeSections];
+                                next[idx] = {
+                                  ...next[idx],
+                                  ctaHref: e.target.value,
+                                };
+                                setConfig({ ...config, homeSections: next });
+                              }}
+                              placeholder="https://... or /valuation"
+                              className="w-full h-8 px-2.5 rounded border border-input bg-background font-mono text-foreground"
+                            />
+                          </div>
                         </div>
 
                         <div>
@@ -699,12 +738,14 @@ export default function AdminPage() {
                   category: newStCat,
                   askingPrice: Number(newStAsk) || 50000,
                   description: newStDesc,
+                  websiteUrl: newStUrl,
                   apiKey: "admin_verified_key",
                 }),
               });
               if (res.ok) {
                 setNewStName("");
                 setNewStDesc("");
+                setNewStUrl("");
                 await loadAll();
                 flashToast("Startup added to live marketplace!");
               }
@@ -757,13 +798,22 @@ export default function AdminPage() {
                 <span>Add Startup</span>
               </button>
             </div>
-            <input
-              type="text"
-              value={newStDesc}
-              onChange={(e) => setNewStDesc(e.target.value)}
-              placeholder="Short pitch / description (optional)"
-              className="w-full h-9 px-3 rounded-lg border border-input bg-background text-foreground"
-            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input
+                type="text"
+                value={newStDesc}
+                onChange={(e) => setNewStDesc(e.target.value)}
+                placeholder="Short pitch / description (optional)"
+                className="w-full h-9 px-3 rounded-lg border border-input bg-background text-foreground"
+              />
+              <input
+                type="text"
+                value={newStUrl}
+                onChange={(e) => setNewStUrl(e.target.value)}
+                placeholder="Website / Link URL (e.g. https://example.com)"
+                className="w-full h-9 px-3 rounded-lg border border-input bg-background font-mono text-foreground"
+              />
+            </div>
           </form>
 
           <div className="rounded-xl border border-border bg-card overflow-hidden">
@@ -775,6 +825,7 @@ export default function AdminPage() {
                     <th className="py-3 px-3">Category</th>
                     <th className="py-3 px-3">30d Revenue ($)</th>
                     <th className="py-3 px-3">Asking ($)</th>
+                    <th className="py-3 px-3">Link / URL</th>
                     <th className="py-3 px-3">Featured</th>
                     <th className="py-3 px-3">Status</th>
                     <th className="py-3 px-4 text-right">Actions</th>
@@ -816,6 +867,19 @@ export default function AdminPage() {
                             })
                           }
                           className="w-28 h-7 px-2 rounded border border-input bg-background font-mono"
+                        />
+                      </td>
+                      <td className="py-2.5 px-3 font-mono">
+                        <input
+                          type="text"
+                          defaultValue={st.websiteUrl ?? ""}
+                          placeholder={`https://${st.slug}.com`}
+                          onBlur={(e) =>
+                            updateStartup(st.slug, {
+                              websiteUrl: e.target.value,
+                            })
+                          }
+                          className="w-40 h-7 px-2 rounded border border-input bg-background font-mono text-[11px]"
                         />
                       </td>
                       <td className="py-2.5 px-3">
@@ -974,24 +1038,69 @@ export default function AdminPage() {
         >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-3">
-              <h3 className="font-bold text-sm text-foreground">
-                Left Sidebar Sponsors
-              </h3>
+              <div className="flex items-center justify-between">
+                <h3 className="font-bold text-sm text-foreground">
+                  Left Sidebar Sponsors
+                </h3>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setConfig({
+                      ...config,
+                      leftSponsors: [
+                        ...config.leftSponsors,
+                        {
+                          id: `left-${Date.now()}`,
+                          name: "New Sponsor",
+                          description: "Short sponsor description",
+                          bgLight: "rgb(229, 236, 254)",
+                          bgDark: "rgba(30, 58, 138, 0.25)",
+                          badgeText: "N",
+                          badgeBg: "#2563eb",
+                          badgeColor: "#ffffff",
+                          url: "https://example.com",
+                        },
+                      ],
+                    })
+                  }
+                  className="px-2.5 py-1 rounded border border-border bg-background hover:bg-accent text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3 h-3" /> Add Card
+                </button>
+              </div>
               {config.leftSponsors.map((sp, i) => (
                 <div
                   key={sp.id}
                   className="p-3 rounded-lg border border-border bg-muted/20 space-y-2"
                 >
-                  <input
-                    type="text"
-                    value={sp.name}
-                    onChange={(e) => {
-                      const next = [...config.leftSponsors];
-                      next[i] = { ...next[i], name: e.target.value };
-                      setConfig({ ...config, leftSponsors: next });
-                    }}
-                    className="w-full h-8 px-2.5 rounded border border-input bg-background font-semibold"
-                  />
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={sp.name}
+                      onChange={(e) => {
+                        const next = [...config.leftSponsors];
+                        next[i] = { ...next[i], name: e.target.value };
+                        setConfig({ ...config, leftSponsors: next });
+                      }}
+                      placeholder="Sponsor Name"
+                      className="flex-1 h-8 px-2.5 rounded border border-input bg-background font-semibold"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfig({
+                          ...config,
+                          leftSponsors: config.leftSponsors.filter(
+                            (_, idx) => idx !== i
+                          ),
+                        })
+                      }
+                      className="p-1.5 rounded text-red-500 hover:bg-red-500/10 cursor-pointer"
+                      title="Delete sponsor"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                   <input
                     type="text"
                     value={sp.description}
@@ -1000,31 +1109,88 @@ export default function AdminPage() {
                       next[i] = { ...next[i], description: e.target.value };
                       setConfig({ ...config, leftSponsors: next });
                     }}
+                    placeholder="Description"
                     className="w-full h-8 px-2.5 rounded border border-input bg-background text-muted-foreground"
+                  />
+                  <input
+                    type="text"
+                    value={sp.url}
+                    onChange={(e) => {
+                      const next = [...config.leftSponsors];
+                      next[i] = { ...next[i], url: e.target.value };
+                      setConfig({ ...config, leftSponsors: next });
+                    }}
+                    placeholder="Link URL (e.g. https://site.com or /startup/stan)"
+                    className="w-full h-8 px-2.5 rounded border border-input bg-background font-mono text-[11px] text-foreground"
                   />
                 </div>
               ))}
             </div>
 
             <div className="space-y-3">
-              <h3 className="font-bold text-sm text-foreground">
-                Right Sidebar Sponsors
-              </h3>
+              <div className="flex items-center justify-between">
+                <h3 className="font-bold text-sm text-foreground">
+                  Right Sidebar Sponsors
+                </h3>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setConfig({
+                      ...config,
+                      rightSponsors: [
+                        ...config.rightSponsors,
+                        {
+                          id: `right-${Date.now()}`,
+                          name: "New Sponsor",
+                          description: "Short sponsor description",
+                          bgLight: "rgb(230, 255, 240)",
+                          bgDark: "rgba(22, 101, 52, 0.22)",
+                          badgeText: "S",
+                          badgeBg: "#16a34a",
+                          badgeColor: "#ffffff",
+                          url: "https://example.com",
+                        },
+                      ],
+                    })
+                  }
+                  className="px-2.5 py-1 rounded border border-border bg-background hover:bg-accent text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3 h-3" /> Add Card
+                </button>
+              </div>
               {config.rightSponsors.map((sp, i) => (
                 <div
                   key={sp.id}
                   className="p-3 rounded-lg border border-border bg-muted/20 space-y-2"
                 >
-                  <input
-                    type="text"
-                    value={sp.name}
-                    onChange={(e) => {
-                      const next = [...config.rightSponsors];
-                      next[i] = { ...next[i], name: e.target.value };
-                      setConfig({ ...config, rightSponsors: next });
-                    }}
-                    className="w-full h-8 px-2.5 rounded border border-input bg-background font-semibold"
-                  />
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={sp.name}
+                      onChange={(e) => {
+                        const next = [...config.rightSponsors];
+                        next[i] = { ...next[i], name: e.target.value };
+                        setConfig({ ...config, rightSponsors: next });
+                      }}
+                      placeholder="Sponsor Name"
+                      className="flex-1 h-8 px-2.5 rounded border border-input bg-background font-semibold"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfig({
+                          ...config,
+                          rightSponsors: config.rightSponsors.filter(
+                            (_, idx) => idx !== i
+                          ),
+                        })
+                      }
+                      className="p-1.5 rounded text-red-500 hover:bg-red-500/10 cursor-pointer"
+                      title="Delete sponsor"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                   <input
                     type="text"
                     value={sp.description}
@@ -1033,7 +1199,19 @@ export default function AdminPage() {
                       next[i] = { ...next[i], description: e.target.value };
                       setConfig({ ...config, rightSponsors: next });
                     }}
+                    placeholder="Description"
                     className="w-full h-8 px-2.5 rounded border border-input bg-background text-muted-foreground"
+                  />
+                  <input
+                    type="text"
+                    value={sp.url}
+                    onChange={(e) => {
+                      const next = [...config.rightSponsors];
+                      next[i] = { ...next[i], url: e.target.value };
+                      setConfig({ ...config, rightSponsors: next });
+                    }}
+                    placeholder="Link URL (e.g. https://site.com or /startup/stan)"
+                    className="w-full h-8 px-2.5 rounded border border-input bg-background font-mono text-[11px] text-foreground"
                   />
                 </div>
               ))}

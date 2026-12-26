@@ -55,6 +55,7 @@ export async function POST(req: NextRequest) {
       profitMargin?: number;
       visibility?: "public" | "anonymous";
       githubRepo?: string;
+      websiteUrl?: string;
     };
 
     const name = (body.name || "Untitled SaaS").trim();
@@ -109,6 +110,7 @@ export async function POST(req: NextRequest) {
       verificationMode:
         verification.source === "live_api" ? "live_api" : "verified_demo",
       githubRepo: body.githubRepo,
+      websiteUrl: body.websiteUrl?.trim() || undefined,
       codebaseHealth,
       arpu: 39,
       churnRate: 2.8,

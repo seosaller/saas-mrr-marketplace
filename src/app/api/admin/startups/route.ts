@@ -22,6 +22,7 @@ export async function PATCH(req: NextRequest) {
       isAnonymous?: boolean;
       isHidden?: boolean;
       description?: string;
+      websiteUrl?: string;
     };
 
     const formatShort = (n: number) =>
