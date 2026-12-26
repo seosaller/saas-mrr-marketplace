@@ -23,6 +23,7 @@ export interface StartupListing {
   logoText: string;
   logoBg: string;
   logoColor: string;
+  logoUrl?: string;
   revenue30d: number;
   revenueFormatted: string;
   askingPrice: number;
@@ -262,6 +263,7 @@ export interface StartupFullDetail {
   logoText: string;
   logoBg: string;
   logoColor: string;
+  logoUrl?: string;
   categoryLabel: string;
   markets: string[];
   provider: PaymentProvider;

@@ -198,11 +198,19 @@ export function BrowseStartups({
                     backgroundColor: item.logoBg,
                     color: item.logoColor,
                   }}
-                  className={`w-12 h-12 rounded-xl flex items-center justify-center text-sm font-bold shrink-0 shadow-2xs ${
+                  className={`w-12 h-12 rounded-xl flex items-center justify-center text-sm font-bold shrink-0 shadow-2xs overflow-hidden ${
                     item.isAnonymous ? "blur-[2px]" : ""
                   }`}
                 >
-                  {item.logoText}
+                  {item.logoUrl ? (
+                    <img
+                      src={item.logoUrl}
+                      alt={item.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    item.logoText
+                  )}
                 </div>
                 <div className="min-w-0 pt-0.5">
                   <h3

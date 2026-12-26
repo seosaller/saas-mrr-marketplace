@@ -304,11 +304,19 @@ export function StartupDetailPage({ detail }: { detail: StartupFullDetail }) {
                   backgroundColor: detail.logoBg,
                   color: detail.logoColor,
                 }}
-                className={`w-16 h-16 rounded-2xl flex items-center justify-center text-xl font-bold shrink-0 shadow-xs ${
+                className={`w-16 h-16 rounded-2xl flex items-center justify-center text-xl font-bold shrink-0 shadow-xs overflow-hidden ${
                   detail.isAnonymous ? "blur-[3px]" : ""
                 }`}
               >
-                {detail.logoText}
+                {detail.logoUrl ? (
+                  <img
+                    src={detail.logoUrl}
+                    alt={detail.name}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  detail.logoText
+                )}
               </div>
               <div>
                 <h1

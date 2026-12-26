@@ -52,10 +52,12 @@ export async function POST(req: NextRequest) {
       provider?: PaymentProvider;
       apiKey?: string;
       askingPrice?: number;
+      revenue30d?: number;
       profitMargin?: number;
       visibility?: "public" | "anonymous";
       githubRepo?: string;
       websiteUrl?: string;
+      logoUrl?: string;
     };
 
     const name = (body.name || "Untitled SaaS").trim();
@@ -69,7 +71,10 @@ export async function POST(req: NextRequest) {
     }
 
     const askingPrice = Math.max(500, Number(body.askingPrice) || 25000);
-    const rev30d = verification.revenue30d;
+    const rev30d =
+      typeof body.revenue30d === "number" && body.revenue30d > 0
+        ? body.revenue30d
+        : verification.revenue30d;
     const annualized = Math.max(1, rev30d * 12);
     const multiple = `${(askingPrice / annualized).toFixed(1)}x`;
 
@@ -96,6 +101,7 @@ export async function POST(req: NextRequest) {
       logoText: name.slice(0, 2).toUpperCase(),
       logoBg: "#2563eb",
       logoColor: "#ffffff",
+      logoUrl: body.logoUrl?.trim() || undefined,
       revenue30d: rev30d,
       revenueFormatted: formatShort(rev30d),
       askingPrice,

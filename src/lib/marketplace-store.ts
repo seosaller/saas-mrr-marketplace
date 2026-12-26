@@ -137,6 +137,7 @@ export function getEnrichedStartupDetail(slug: string): StartupFullDetail & {
     ...base,
     name: live?.name ?? base.name,
     tagline: live?.description ?? base.tagline,
+    logoUrl: live?.logoUrl ?? base.logoUrl,
     website: live?.websiteUrl ? live.websiteUrl.replace(/^https?:\/\//i, "") : base.website,
     revenue30d,
     revenue30dFormatted: live?.revenueFormatted ?? base.revenue30dFormatted,

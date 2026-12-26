@@ -41,9 +41,39 @@ export default function AdminPage() {
   const [newStAsk, setNewStAsk] = useState("55000");
   const [newStDesc, setNewStDesc] = useState("");
   const [newStUrl, setNewStUrl] = useState("");
+  const [newStLogoUrl, setNewStLogoUrl] = useState("");
+  const [fetchingSite, setFetchingSite] = useState(false);
   const [sectionAddTargetIdx, setSectionAddTargetIdx] = useState<number | null>(
     null
   );
+
+  const autoFetchFromUrl = async (rawUrl: string) => {
+    const trimmed = rawUrl.trim();
+    if (!trimmed) return;
+    setFetchingSite(true);
+    try {
+      const res = await fetch("/api/fetch-site", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: trimmed }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          url: string;
+          name: string;
+          description: string;
+          logoUrl: string;
+        };
+        setNewStUrl(data.url);
+        if (!newStName.trim()) setNewStName(data.name);
+        if (!newStDesc.trim()) setNewStDesc(data.description);
+        setNewStLogoUrl(data.logoUrl);
+        flashToast(`Fetched logo & info for ${data.name}!`);
+      }
+    } finally {
+      setFetchingSite(false);
+    }
+  };
   const [startups, setStartups] = useState<LiveStartupRecord[]>([]);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [savedToast, setSavedToast] = useState<string | null>(null);
@@ -748,18 +778,25 @@ export default function AdminPage() {
                 body: JSON.stringify({
                   name: newStName,
                   category: newStCat,
+                  revenue30d: Number(newStRev) || 3500,
                   askingPrice: Number(newStAsk) || 50000,
                   description: newStDesc,
                   websiteUrl: newStUrl,
+                  logoUrl: newStLogoUrl,
                   apiKey: "admin_verified_key",
                 }),
               });
               if (res.ok) {
+                const data = (await res.json()) as { startup: LiveStartupRecord };
+                setStartups((prev) => [
+                  data.startup,
+                  ...prev.filter((x) => x.slug !== data.startup.slug),
+                ]);
                 setNewStName("");
                 setNewStDesc("");
                 setNewStUrl("");
-                await loadAll();
-                flashToast("Startup added to live marketplace!");
+                setNewStLogoUrl("");
+                flashToast(`Added ${data.startup.name} to live marketplace!`);
               }
             }}
             className="rounded-xl border border-border bg-card p-4 space-y-3 text-xs"
@@ -811,19 +848,37 @@ export default function AdminPage() {
               </button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="flex gap-2">
+                {newStLogoUrl && (
+                  <img
+                    src={newStLogoUrl}
+                    alt="Logo"
+                    className="w-9 h-9 rounded-lg border border-border object-cover shrink-0"
+                  />
+                )}
+                <input
+                  type="text"
+                  value={newStUrl}
+                  onChange={(e) => setNewStUrl(e.target.value)}
+                  onBlur={() => autoFetchFromUrl(newStUrl)}
+                  placeholder="Website URL (e.g. https://linear.app)"
+                  className="flex-1 h-9 px-3 rounded-lg border border-input bg-background font-mono text-foreground"
+                />
+                <button
+                  type="button"
+                  onClick={() => autoFetchFromUrl(newStUrl)}
+                  disabled={fetchingSite}
+                  className="h-9 px-3 rounded-lg border border-border bg-background hover:bg-accent font-semibold cursor-pointer shrink-0"
+                >
+                  {fetchingSite ? "..." : "Fetch"}
+                </button>
+              </div>
               <input
                 type="text"
                 value={newStDesc}
                 onChange={(e) => setNewStDesc(e.target.value)}
-                placeholder="Short pitch / description (optional)"
+                placeholder="Short pitch / description (auto-filled on Fetch)"
                 className="w-full h-9 px-3 rounded-lg border border-input bg-background text-foreground"
-              />
-              <input
-                type="text"
-                value={newStUrl}
-                onChange={(e) => setNewStUrl(e.target.value)}
-                placeholder="Website / Link URL (e.g. https://example.com)"
-                className="w-full h-9 px-3 rounded-lg border border-input bg-background font-mono text-foreground"
               />
             </div>
           </form>
@@ -1320,30 +1375,38 @@ export default function AdminPage() {
                 body: JSON.stringify({
                   name: newStName,
                   category: newStCat,
+                  revenue30d: Number(newStRev) || 3500,
                   askingPrice: Number(newStAsk) || 50000,
                   description: newStDesc,
                   websiteUrl: newStUrl,
+                  logoUrl: newStLogoUrl,
                   apiKey: "admin_verified_key",
                 }),
               });
               if (res.ok) {
                 const data = (await res.json()) as {
-                  startup: { slug: string };
+                  startup: LiveStartupRecord;
                 };
+                setStartups((prev) => [
+                  data.startup,
+                  ...prev.filter((x) => x.slug !== data.startup.slug),
+                ]);
                 const targetIdx = sectionAddTargetIdx;
                 const next = [...config.homeSections];
                 const prevSlugs = next[targetIdx]?.startupSlugs ?? [];
                 next[targetIdx] = {
                   ...next[targetIdx],
-                  startupSlugs: [...prevSlugs, data.startup.slug],
+                  startupSlugs: prevSlugs.includes(data.startup.slug)
+                    ? prevSlugs
+                    : [...prevSlugs, data.startup.slug],
                 };
                 setConfig({ ...config, homeSections: next });
                 setNewStName("");
                 setNewStDesc("");
                 setNewStUrl("");
+                setNewStLogoUrl("");
                 setSectionAddTargetIdx(null);
-                await loadAll();
-                flashToast("Startup added & selected in section!");
+                flashToast(`Added & selected ${data.startup.name}!`);
               }
             }}
             className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-3 text-xs"
@@ -1361,20 +1424,46 @@ export default function AdminPage() {
               </button>
             </div>
 
+            <div className="flex items-center gap-2">
+              {newStLogoUrl && (
+                <img
+                  src={newStLogoUrl}
+                  alt="Logo"
+                  className="w-9 h-9 rounded-lg border border-border object-cover shrink-0"
+                />
+              )}
+              <input
+                type="text"
+                autoFocus
+                value={newStUrl}
+                onChange={(e) => setNewStUrl(e.target.value)}
+                onBlur={() => autoFetchFromUrl(newStUrl)}
+                placeholder="Paste Website URL (auto-fetches logo & info)"
+                className="flex-1 h-9 px-3 rounded-lg border border-input bg-background font-mono text-foreground"
+              />
+              <button
+                type="button"
+                onClick={() => autoFetchFromUrl(newStUrl)}
+                disabled={fetchingSite}
+                className="h-9 px-3 rounded-lg border border-border bg-background hover:bg-accent font-semibold cursor-pointer shrink-0"
+              >
+                {fetchingSite ? "..." : "Fetch"}
+              </button>
+            </div>
+
             <input
               type="text"
               required
-              autoFocus
               value={newStName}
               onChange={(e) => setNewStName(e.target.value)}
               placeholder="Startup name *"
               className="w-full h-9 px-3 rounded-lg border border-input bg-background text-foreground"
             />
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-3 gap-2">
               <select
                 value={newStCat}
                 onChange={(e) => setNewStCat(e.target.value)}
-                className="h-9 px-3 rounded-lg border border-input bg-background text-foreground"
+                className="h-9 px-2 rounded-lg border border-input bg-background text-foreground"
               >
                 <option value="SaaS">SaaS</option>
                 <option value="AI">AI</option>
@@ -1385,19 +1474,19 @@ export default function AdminPage() {
               </select>
               <input
                 type="number"
+                value={newStRev}
+                onChange={(e) => setNewStRev(e.target.value)}
+                placeholder="30d Rev ($)"
+                className="h-9 px-2.5 rounded-lg border border-input bg-background font-mono text-foreground"
+              />
+              <input
+                type="number"
                 value={newStAsk}
                 onChange={(e) => setNewStAsk(e.target.value)}
-                placeholder="Asking Price ($)"
-                className="h-9 px-3 rounded-lg border border-input bg-background font-mono text-foreground"
+                placeholder="Asking ($)"
+                className="h-9 px-2.5 rounded-lg border border-input bg-background font-mono text-foreground"
               />
             </div>
-            <input
-              type="text"
-              value={newStUrl}
-              onChange={(e) => setNewStUrl(e.target.value)}
-              placeholder="Website / Link URL (https://...)"
-              className="w-full h-9 px-3 rounded-lg border border-input bg-background font-mono text-foreground"
-            />
             <input
               type="text"
               value={newStDesc}
