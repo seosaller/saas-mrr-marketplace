@@ -8,6 +8,16 @@ import {
   SponsorItem,
 } from "@/data/trustmrr-data";
 
+export interface HomeSectionConfig {
+  id: string;
+  type: "hero_deals" | "browse_startups" | "stats_mcp" | "testimonials_2" | "top_50" | "custom";
+  title: string;
+  enabled: boolean;
+  subtitle?: string;
+  ctaText?: string;
+  ctaHref?: string;
+}
+
 export interface ClientSiteConfig {
   brandName: string;
   logoColor: string;
@@ -17,6 +27,7 @@ export interface ClientSiteConfig {
   visitorsToday: number;
   footerLegal: string;
   contactEmail: string;
+  homeSections: HomeSectionConfig[];
   footerGroups: { title: string; links: string[] }[];
   leftSponsors: SponsorItem[];
   rightSponsors: SponsorItem[];
@@ -33,6 +44,13 @@ const DEFAULT_CONFIG: ClientSiteConfig = {
   footerLegal:
     "TrustMRR is run by JustShipIt Pte. Ltd., Singapore. Contact us at hi@marclou.com",
   contactEmail: "hi@marclou.com",
+  homeSections: [
+    { id: "hero_deals", type: "hero_deals", title: "Hero, Best Deals & Testimonials", enabled: true },
+    { id: "browse_startups", type: "browse_startups", title: "Browse Startups Grid", enabled: true },
+    { id: "stats_mcp", type: "stats_mcp", title: "Stats, AI Agent (MCP) & Story", enabled: true },
+    { id: "testimonials_2", type: "testimonials_2", title: "Acquisition Testimonials Carousel", enabled: true },
+    { id: "top_50", type: "top_50", title: "Top 50 Startups Leaderboard", enabled: true },
+  ],
   footerGroups: FOOTER_GROUPS,
   leftSponsors: LEFT_SPONSORS,
   rightSponsors: RIGHT_SPONSORS,

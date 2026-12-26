@@ -6,6 +6,10 @@ import {
   ArrowLeft,
   Check,
   Database,
+  Eye,
+  EyeOff,
+  GripVertical,
+  Layers,
   LayoutGrid,
   Palette,
   Plus,
@@ -20,11 +24,16 @@ import { LiveStartupRecord } from "@/lib/marketplace-store";
 import { AdminUser } from "@/lib/admin-store";
 import { TrustMRRLogo } from "@/components/ProviderBadge";
 
-type TabId = "brand" | "startups" | "users" | "sponsors" | "footer";
+type TabId = "brand" | "sections" | "startups" | "users" | "sponsors" | "footer";
 
 export default function AdminPage() {
   const { config, setConfig, refreshConfig } = useSiteConfig();
   const [tab, setTab] = useState<TabId>("brand");
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [newSecTitle, setNewSecTitle] = useState("");
+  const [newSecSub, setNewSecSub] = useState("");
+  const [newSecCta, setNewSecCta] = useState("");
+  const [newSecHref, setNewSecHref] = useState("/valuation");
   const [startups, setStartups] = useState<LiveStartupRecord[]>([]);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [savedToast, setSavedToast] = useState<string | null>(null);
@@ -224,6 +233,7 @@ export default function AdminPage() {
       <div className="flex items-center gap-1 overflow-x-auto bg-black/[0.06] dark:bg-white/[0.06] rounded-lg p-1">
         {[
           { id: "brand" as const, label: "Brand & Logo", icon: Palette },
+          { id: "sections" as const, label: "Home Sections", icon: Layers },
           { id: "startups" as const, label: "Homepage & Startups", icon: Database },
           { id: "users" as const, label: "Users", icon: Users },
           { id: "sponsors" as const, label: "Sidebars", icon: LayoutGrid },
@@ -365,6 +375,186 @@ export default function AdminPage() {
             <span>Save Brand &amp; Hero Settings</span>
           </button>
         </form>
+      )}
+
+      {/* TAB 1B: Home Sections (Drag & Drop + Add + Toggle) */}
+      {tab === "sections" && (
+        <div className="space-y-4 text-xs">
+          <div className="rounded-xl border border-border bg-card p-5 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-foreground">
+                  Drag &amp; Drop Home Page Sections
+                </h2>
+                <p className="text-muted-foreground">
+                  Drag rows by the grip handle to reorder, toggle visibility, or add custom sections.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => saveConfig()}
+                className="h-9 px-4 rounded-lg bg-primary text-primary-foreground font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>Save Section Order</span>
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {config.homeSections.map((sec, idx) => (
+                <div
+                  key={sec.id}
+                  draggable
+                  onDragStart={() => setDragIdx(idx)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => {
+                    if (dragIdx === null || dragIdx === idx) return;
+                    const next = [...config.homeSections];
+                    const [moved] = next.splice(dragIdx, 1);
+                    next.splice(idx, 0, moved);
+                    setConfig({ ...config, homeSections: next });
+                    setDragIdx(null);
+                  }}
+                  className={`flex items-center justify-between gap-3 p-3 rounded-xl border transition-all cursor-grab active:cursor-grabbing ${
+                    dragIdx === idx
+                      ? "border-primary bg-primary/5 opacity-70"
+                      : "border-border bg-muted/20 hover:border-primary/40"
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <GripVertical className="w-4 h-4 text-muted-foreground shrink-0" />
+                    <span className="font-mono text-[11px] text-muted-foreground w-5">
+                      {idx + 1}.
+                    </span>
+                    <input
+                      type="text"
+                      value={sec.title}
+                      onChange={(e) => {
+                        const next = [...config.homeSections];
+                        next[idx] = { ...next[idx], title: e.target.value };
+                        setConfig({ ...config, homeSections: next });
+                      }}
+                      className="flex-1 h-8 px-2.5 rounded border border-input bg-background font-semibold text-foreground"
+                    />
+                    <span className="px-2 py-0.5 rounded bg-muted text-[10px] font-mono text-muted-foreground hidden sm:inline-block">
+                      {sec.type}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = [...config.homeSections];
+                        next[idx] = { ...next[idx], enabled: !next[idx].enabled };
+                        setConfig({ ...config, homeSections: next });
+                      }}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                        sec.enabled
+                          ? "bg-green-500/15 text-green-700 dark:text-green-400"
+                          : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {sec.enabled ? (
+                        <>
+                          <Eye className="w-3 h-3" /> Visible
+                        </>
+                      ) : (
+                        <>
+                          <EyeOff className="w-3 h-3" /> Hidden
+                        </>
+                      )}
+                    </button>
+
+                    {sec.type === "custom" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = config.homeSections.filter(
+                            (x) => x.id !== sec.id
+                          );
+                          setConfig({ ...config, homeSections: next });
+                        }}
+                        className="p-1.5 rounded text-red-500 hover:bg-red-500/10 cursor-pointer"
+                        title="Delete custom section"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Add Custom Section */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!newSecTitle.trim()) return;
+              const next = [
+                ...config.homeSections,
+                {
+                  id: `custom-${Date.now()}`,
+                  type: "custom" as const,
+                  title: newSecTitle.trim(),
+                  subtitle: newSecSub.trim() || undefined,
+                  ctaText: newSecCta.trim() || undefined,
+                  ctaHref: newSecHref.trim() || "/",
+                  enabled: true,
+                },
+              ];
+              setConfig({ ...config, homeSections: next });
+              setNewSecTitle("");
+              setNewSecSub("");
+              setNewSecCta("");
+              flashToast("Added section! Click Save Section Order to publish.");
+            }}
+            className="rounded-xl border border-border bg-card p-5 space-y-3"
+          >
+            <h3 className="text-sm font-bold text-foreground">
+              + Add Custom Home Page Section
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input
+                type="text"
+                required
+                value={newSecTitle}
+                onChange={(e) => setNewSecTitle(e.target.value)}
+                placeholder="Section title (e.g. Verified Exits Spotlight)"
+                className="h-9 px-3 rounded-lg border border-input bg-background text-foreground"
+              />
+              <input
+                type="text"
+                value={newSecSub}
+                onChange={(e) => setNewSecSub(e.target.value)}
+                placeholder="Subtitle / description (optional)"
+                className="h-9 px-3 rounded-lg border border-input bg-background text-foreground"
+              />
+              <input
+                type="text"
+                value={newSecCta}
+                onChange={(e) => setNewSecCta(e.target.value)}
+                placeholder="CTA button label (e.g. Calculate Valuation)"
+                className="h-9 px-3 rounded-lg border border-input bg-background text-foreground"
+              />
+              <input
+                type="text"
+                value={newSecHref}
+                onChange={(e) => setNewSecHref(e.target.value)}
+                placeholder="CTA link (e.g. /valuation)"
+                className="h-9 px-3 rounded-lg border border-input bg-background font-mono text-foreground"
+              />
+            </div>
+            <button
+              type="submit"
+              className="h-9 px-4 rounded-lg bg-primary text-primary-foreground font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Section</span>
+            </button>
+          </form>
+        </div>
       )}
 
       {/* TAB 2: Startups & Homepage List */}
