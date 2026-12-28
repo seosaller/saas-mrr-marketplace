@@ -43,6 +43,7 @@ export default function AdminPage() {
   const [newStUrl, setNewStUrl] = useState("");
   const [newStLogoUrl, setNewStLogoUrl] = useState("");
   const [fetchingSite, setFetchingSite] = useState(false);
+  const [discovering, setDiscovering] = useState(false);
   const [sectionAddTargetIdx, setSectionAddTargetIdx] = useState<number | null>(
     null
   );
@@ -843,8 +844,42 @@ export default function AdminPage() {
             }}
             className="rounded-xl border border-border bg-card p-4 space-y-3 text-xs"
           >
-            <div className="font-bold text-sm text-foreground">
-              + Add Startup to Homepage &amp; Marketplace
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="font-bold text-sm text-foreground">
+                + Add Startup to Homepage &amp; Marketplace
+              </div>
+              <button
+                type="button"
+                disabled={discovering}
+                onClick={async () => {
+                  setDiscovering(true);
+                  try {
+                    const res = await fetch("/api/discover", { method: "POST" });
+                    if (res.ok) {
+                      const data = (await res.json()) as {
+                        addedCount: number;
+                        added: LiveStartupRecord[];
+                      };
+                      setStartups((prev) => [
+                        ...data.added,
+                        ...prev.filter(
+                          (x) => !data.added.some((a) => a.slug === x.slug)
+                        ),
+                      ]);
+                      flashToast(
+                        `Auto-discovered & added ${data.addedCount} real startups!`
+                      );
+                    }
+                  } finally {
+                    setDiscovering(false);
+                  }
+                }}
+                className="h-8 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 shrink-0"
+              >
+                {discovering
+                  ? "Scraping HN, Reddit & GitHub..."
+                  : "⚡ Auto-Discover 5 Startups (HN, Reddit, GitHub)"}
+              </button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
               <input
