@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { AlertTriangle, ChevronDown, Plus } from "lucide-react";
 import { LeaderboardRow, TOP_50_STARTUPS } from "@/data/trustmrr-data";
+import { useSiteConfig } from "./SiteConfigProvider";
 
 type MetricMode = "mrr" | "growth";
 
@@ -13,6 +14,7 @@ export function Top50Table({
   onSelectRow: (row: LeaderboardRow) => void;
   onAddStartup?: () => void;
 }) {
+  const { config } = useSiteConfig();
   const [metric, setMetric] = useState<MetricMode>("mrr");
   const [showAll, setShowAll] = useState(false);
 
@@ -129,7 +131,7 @@ export function Top50Table({
                           >
                             {row.name}
                           </span>
-                          {row.isForSale && (
+                          {config.sellStartupEnabled && row.isForSale && (
                             <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-amber-400/20 text-amber-800 dark:text-amber-300 border border-amber-400/30 shrink-0">
                               FOR SALE
                             </span>

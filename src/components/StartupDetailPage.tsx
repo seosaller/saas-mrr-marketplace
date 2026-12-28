@@ -196,8 +196,8 @@ export function StartupDetailPage({ detail }: { detail: StartupFullDetail }) {
   return (
     <>
       <main className="container mx-auto px-4 max-w-5xl py-4 md:py-6 space-y-6">
-          {/* 1. Sticky Top For-Sale Banner */}
-          {detail.isForSale && (
+          {/* 1. Sticky Top For-Sale Banner (only when sellStartupEnabled is ON) */}
+          {config.sellStartupEnabled && detail.isForSale && (
             <div className="sticky top-3 max-lg:top-16 z-40 rounded-xl border border-amber-200 dark:border-amber-800/50 bg-amber-50/95 dark:bg-amber-950/60 backdrop-blur-md px-4 py-3 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2 text-xs md:text-sm font-medium text-amber-950 dark:text-amber-100">
@@ -927,9 +927,11 @@ export function StartupDetailPage({ detail }: { detail: StartupFullDetail }) {
                   href={`/startup/${toStartupSlug(item.name)}`}
                   className="rounded-xl border border-border bg-card p-4 hover:border-primary/40 transition-all flex flex-col justify-between min-h-[180px] relative"
                 >
-                  <span className="absolute top-3 right-3 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-amber-400/20 text-amber-800 dark:text-amber-300 border border-amber-400/30">
-                    FOR SALE
-                  </span>
+                  {config.sellStartupEnabled && (
+                    <span className="absolute top-3 right-3 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-amber-400/20 text-amber-800 dark:text-amber-300 border border-amber-400/30">
+                      FOR SALE
+                    </span>
+                  )}
 
                   <div>
                     <div className="flex items-center gap-2.5 mb-2.5 pr-16">
