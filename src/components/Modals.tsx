@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -40,21 +40,44 @@ export function SearchModal({
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [catFilter, setCatFilter] = useState<string>("All");
+  const [liveStartups, setLiveStartups] = useState<
+    (StartupListing & { websiteUrl?: string })[]
+  >([]);
+
+  useEffect(() => {
+    if (!open) return;
+    fetch("/api/startups", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { startups?: (StartupListing & { websiteUrl?: string })[] } | null) => {
+        if (data?.startups) setLiveStartups(data.startups);
+      })
+      .catch(() => {});
+  }, [open]);
 
   const allStartups = useMemo(() => {
-    const map = new Map<string, StartupListing>();
-    [...BEST_DEALS, ...BROWSE_STARTUPS].forEach((s) => map.set(s.id, s));
+    const map = new Map<string, StartupListing & { websiteUrl?: string }>();
+    [...liveStartups, ...BEST_DEALS, ...BROWSE_STARTUPS].forEach((s) => {
+      if (!map.has(s.id)) map.set(s.id, s);
+    });
     return Array.from(map.values());
-  }, []);
+  }, [liveStartups]);
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const qNoSpace = q.replace(/\s+/g, "").replace(/^https?:\/\/(www\.)?/, "");
+    const qHost = qNoSpace.split("/")[0];
     return allStartups.filter((s) => {
       const matchesCat = catFilter === "All" || s.category === catFilter;
       if (!matchesCat) return false;
       if (!q) return true;
+      const nameNoSpace = s.name.toLowerCase().replace(/\s+/g, "");
+      const domainGuess = `${nameNoSpace}.com`;
       return (
         s.name.toLowerCase().includes(q) ||
+        nameNoSpace.includes(qHost) ||
+        domainGuess.includes(qHost) ||
+        (s.websiteUrl?.toLowerCase().includes(qHost) ?? false) ||
+        (s.logoUrl?.toLowerCase().includes(qHost) ?? false) ||
         s.categoryLabel.toLowerCase().includes(q) ||
         s.description.toLowerCase().includes(q) ||
         s.revenueFormatted.toLowerCase().includes(q) ||
@@ -146,11 +169,19 @@ export function SearchModal({
                       backgroundColor: item.logoBg,
                       color: item.logoColor,
                     }}
-                    className={`w-9 h-9 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${
+                    className={`w-9 h-9 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 overflow-hidden ${
                       item.isAnonymous ? "blur-[2px]" : ""
                     }`}
                   >
-                    {item.logoText}
+                    {item.logoUrl ? (
+                      <img
+                        src={item.logoUrl}
+                        alt={item.name}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      item.logoText
+                    )}
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
