@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Check,
@@ -26,7 +27,8 @@ import { TrustMRRLogo } from "@/components/ProviderBadge";
 
 type TabId = "brand" | "sections" | "startups" | "users" | "sponsors" | "footer";
 
-export default function AdminPage() {
+export default function AdminDashboard() {
+  const router = useRouter();
   const { config, setConfig, refreshConfig } = useSiteConfig();
   const [tab, setTab] = useState<TabId>("brand");
   const [dragIdx, setDragIdx] = useState<number | null>(null);
@@ -116,6 +118,15 @@ export default function AdminPage() {
     if (res.ok) {
       await refreshConfig();
       flashToast("Site configuration saved live!");
+      if (config.adminSlug) {
+        const cleanSlug = config.adminSlug
+          .toLowerCase()
+          .replace(/[^a-z0-9-_]/g, "")
+          .trim();
+        if (cleanSlug && typeof window !== "undefined" && !window.location.pathname.endsWith(`/${cleanSlug}`)) {
+          router.replace(`/portal/${cleanSlug}`);
+        }
+      }
     }
   };
 
@@ -447,6 +458,26 @@ export default function AdminPage() {
                 setConfig({ ...config, heroSubtitle: e.target.value })
               }
               className="w-full p-3 rounded-lg border border-input bg-background text-foreground"
+            />
+          </div>
+
+          <div>
+            <label className="block font-semibold text-foreground mb-1">
+              Secret Admin URL Slug (your panel: /portal/{config.adminSlug})
+            </label>
+            <input
+              type="text"
+              value={config.adminSlug}
+              onChange={(e) =>
+                setConfig({
+                  ...config,
+                  adminSlug: e.target.value
+                    .toLowerCase()
+                    .replace(/[^a-z0-9-_]/g, ""),
+                })
+              }
+              placeholder="manage-9x7k"
+              className="w-full h-9 px-3 rounded-lg border border-input bg-background font-mono text-foreground"
             />
           </div>
 

@@ -214,12 +214,6 @@ export function Navbar({ onOpenAuth, onOpenSell }: NavbarProps) {
             >
               Valuation
             </Link>
-            <Link
-              href="/admin"
-              className="inline-flex items-center px-3 py-1.5 rounded-md text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04] transition-colors"
-            >
-              Admin
-            </Link>
           </nav>
         </div>
 

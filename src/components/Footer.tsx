@@ -28,7 +28,7 @@ export function Footer() {
               {group.links.map((link) => (
                 <li key={link}>
                   <Link
-                    href={link === "Admin" ? "/admin" : "/#top"}
+                    href="/#top"
                     className="hover:text-foreground transition-colors"
                   >
                     {link}
@@ -65,12 +65,6 @@ export function Footer() {
                 ShipFast
               </a>
             </div>
-            <Link
-              href="/admin"
-              className="underline underline-offset-4 hover:text-foreground"
-            >
-              Admin Panel
-            </Link>
           </div>
 
           <button
