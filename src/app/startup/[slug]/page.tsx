@@ -1,5 +1,6 @@
 import React, { Suspense } from "react";
-import { getStartupDetailBySlug } from "@/data/trustmrr-data";
+import { cookies } from "next/headers";
+import { getEnrichedStartupDetail, LiveStartupRecord } from "@/lib/marketplace-store";
 import { StartupDetailPage } from "@/components/StartupDetailPage";
 
 async function StartupDetailLoader({
@@ -8,7 +9,20 @@ async function StartupDetailLoader({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const detail = getStartupDetailBySlug(slug);
+  let customRecord: LiveStartupRecord | undefined;
+
+  try {
+    const store = await cookies();
+    const raw = store.get("trustmrr_custom_startups")?.value;
+    if (raw) {
+      const parsed = JSON.parse(raw) as LiveStartupRecord[];
+      customRecord = parsed.find((x) => x.slug === slug);
+    }
+  } catch {
+    // Ignore malformed cookie
+  }
+
+  const detail = getEnrichedStartupDetail(slug, customRecord);
   return <StartupDetailPage detail={detail} />;
 }
 

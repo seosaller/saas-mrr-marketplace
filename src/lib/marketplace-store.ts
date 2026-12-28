@@ -115,7 +115,10 @@ export function addLiveAlert(email: string, criteria: string) {
   return entry;
 }
 
-export function getEnrichedStartupDetail(slug: string): StartupFullDetail & {
+export function getEnrichedStartupDetail(
+  slug: string,
+  overrideRecord?: LiveStartupRecord
+): StartupFullDetail & {
   lastSyncedAt: string;
   arpu: number;
   churnRate: number;
@@ -125,7 +128,7 @@ export function getEnrichedStartupDetail(slug: string): StartupFullDetail & {
   codebaseHealth: number;
   githubRepo: string;
 } {
-  const live = getLiveListings().find((s) => s.slug === slug);
+  const live = overrideRecord ?? getLiveListings().find((s) => s.slug === slug);
   const base = getStartupDetailBySlug(slug);
 
   const revenue30d = live?.revenue30d ?? base.revenue30d;

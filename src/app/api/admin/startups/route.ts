@@ -1,12 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import {
   deleteLiveListing,
   getLiveListings,
+  LiveStartupRecord,
   updateLiveListing,
 } from "@/lib/marketplace-store";
 
 export async function GET() {
-  return NextResponse.json({ startups: getLiveListings() });
+  let custom: LiveStartupRecord[] = [];
+  try {
+    const store = await cookies();
+    const raw = store.get("trustmrr_custom_startups")?.value;
+    if (raw) {
+      const parsed = JSON.parse(raw) as LiveStartupRecord[];
+      if (Array.isArray(parsed)) custom = parsed;
+    }
+  } catch {
+    // Ignore
+  }
+  const map = new Map<string, LiveStartupRecord>();
+  custom.forEach((c) => map.set(c.slug, c));
+  getLiveListings().forEach((b) => {
+    if (!map.has(b.slug)) map.set(b.slug, b);
+  });
+  return NextResponse.json({ startups: Array.from(map.values()) });
 }
 
 export async function PATCH(req: NextRequest) {

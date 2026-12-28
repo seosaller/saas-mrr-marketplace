@@ -1,11 +1,40 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import {
   addLiveListing,
   checkGitHubHealth,
   getLiveListings,
+  LiveStartupRecord,
   verifyPaymentKey,
 } from "@/lib/marketplace-store";
+import { fetchLiveSiteMetadata } from "@/lib/site-fetch";
 import { PaymentProvider, toStartupSlug } from "@/data/trustmrr-data";
+
+const STARTUPS_COOKIE = "trustmrr_custom_startups";
+
+async function readCookieStartups(): Promise<LiveStartupRecord[]> {
+  try {
+    const store = await cookies();
+    const raw = store.get(STARTUPS_COOKIE)?.value;
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as LiveStartupRecord[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function mergeListings(
+  base: LiveStartupRecord[],
+  custom: LiveStartupRecord[]
+): LiveStartupRecord[] {
+  const map = new Map<string, LiveStartupRecord>();
+  custom.forEach((c) => map.set(c.slug, c));
+  base.forEach((b) => {
+    if (!map.has(b.slug)) map.set(b.slug, b);
+  });
+  return Array.from(map.values());
+}
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -13,7 +42,8 @@ export async function GET(req: NextRequest) {
   const sort = searchParams.get("sort") ?? "best";
   const q = (searchParams.get("q") ?? "").trim().toLowerCase();
 
-  let list = getLiveListings().filter((s) => !s.isHidden);
+  const custom = await readCookieStartups();
+  let list = mergeListings(getLiveListings(), custom).filter((s) => !s.isHidden);
 
   if (category && category !== "All") {
     list = list.filter((s) => s.category === category);
@@ -60,7 +90,16 @@ export async function POST(req: NextRequest) {
       logoUrl?: string;
     };
 
-    const name = (body.name || "Untitled SaaS").trim();
+    let fetchedMeta = null;
+    if (body.websiteUrl?.trim()) {
+      try {
+        fetchedMeta = await fetchLiveSiteMetadata(body.websiteUrl);
+      } catch {
+        // Ignore invalid URL
+      }
+    }
+
+    const name = (body.name?.trim() || fetchedMeta?.name || "Untitled SaaS").trim();
     const provider = (body.provider || "stripe").toLowerCase() as PaymentProvider;
     const verification = await verifyPaymentKey(provider, body.apiKey || "demo");
 
@@ -97,11 +136,12 @@ export async function POST(req: NextRequest) {
       categoryLabel: body.category || "SaaS",
       description:
         body.description?.trim() ||
+        fetchedMeta?.description ||
         `Verified ${body.category || "SaaS"} startup synced via ${provider}.`,
       logoText: name.slice(0, 2).toUpperCase(),
       logoBg: "#2563eb",
       logoColor: "#ffffff",
-      logoUrl: body.logoUrl?.trim() || undefined,
+      logoUrl: body.logoUrl?.trim() || fetchedMeta?.logoUrl || undefined,
       revenue30d: rev30d,
       revenueFormatted: formatShort(rev30d),
       askingPrice,
@@ -116,14 +156,20 @@ export async function POST(req: NextRequest) {
       verificationMode:
         verification.source === "live_api" ? "live_api" : "verified_demo",
       githubRepo: body.githubRepo,
-      websiteUrl: body.websiteUrl?.trim() || undefined,
+      websiteUrl: fetchedMeta?.url || body.websiteUrl?.trim() || undefined,
       codebaseHealth,
       arpu: 39,
       churnRate: 2.8,
       weeklyHours: 3,
     });
 
-    return NextResponse.json(
+    const existingCookie = await readCookieStartups();
+    const nextCookie = [
+      created,
+      ...existingCookie.filter((c) => c.slug !== created.slug),
+    ].slice(0, 8);
+
+    const res = NextResponse.json(
       {
         ok: true,
         verification,
@@ -131,6 +177,12 @@ export async function POST(req: NextRequest) {
       },
       { status: 201 }
     );
+    res.cookies.set(STARTUPS_COOKIE, JSON.stringify(nextCookie), {
+      path: "/",
+      maxAge: 60 * 60 * 24 * 30,
+      sameSite: "lax",
+    });
+    return res;
   } catch {
     return NextResponse.json(
       { ok: false, error: "Invalid request payload" },

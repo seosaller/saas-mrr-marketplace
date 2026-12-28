@@ -65,8 +65,8 @@ export default function AdminPage() {
           logoUrl: string;
         };
         setNewStUrl(data.url);
-        if (!newStName.trim()) setNewStName(data.name);
-        if (!newStDesc.trim()) setNewStDesc(data.description);
+        setNewStName(data.name);
+        setNewStDesc(data.description);
         setNewStLogoUrl(data.logoUrl);
         flashToast(`Fetched logo & info for ${data.name}!`);
       }

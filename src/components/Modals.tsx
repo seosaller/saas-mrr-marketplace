@@ -324,8 +324,8 @@ export function AddStartupModal({
           logoUrl: string;
         };
         setUrl(data.url);
-        if (!name.trim()) setName(data.name);
-        if (!desc.trim()) setDesc(data.description);
+        setName(data.name);
+        setDesc(data.description);
         setLogoUrl(data.logoUrl);
       }
     } finally {
