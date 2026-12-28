@@ -36,6 +36,7 @@ import {
   toStartupSlug,
 } from "@/data/trustmrr-data";
 import { ProviderBadge, TrustMRRLogo } from "./ProviderBadge";
+import { useSiteConfig } from "./SiteConfigProvider";
 import { TestimonialsCarousel } from "./HeroAndDeals";
 import { Footer } from "./Footer";
 import { SearchModal, SellStartupModal } from "./Modals";
@@ -90,6 +91,7 @@ function generateSeries(baseRevenue: number, period: PeriodKey) {
 
 export function StartupDetailPage({ detail }: { detail: StartupFullDetail }) {
   const router = useRouter();
+  const { config } = useSiteConfig();
   const [period, setPeriod] = useState<PeriodKey>("30d");
   const [metric, setMetric] = useState<"revenue" | "mrr" | "churn">("revenue");
   const [comparePrev, setComparePrev] = useState(true);
@@ -1008,7 +1010,7 @@ export function StartupDetailPage({ detail }: { detail: StartupFullDetail }) {
                 className="w-full sm:w-auto h-10 px-5 rounded-md bg-primary text-primary-foreground text-sm font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-90 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                <span>Sell startup</span>
+                <span>{config.sellStartupEnabled ? "Sell startup" : "Add startup"}</span>
               </button>
             </div>
             <Link

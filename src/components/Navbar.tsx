@@ -157,10 +157,14 @@ export function Navbar({ onOpenAuth, onOpenSell }: NavbarProps) {
                       className="w-full text-left block rounded-lg p-2.5 hover:bg-accent transition-colors cursor-pointer"
                     >
                       <div className="text-sm font-semibold text-foreground">
-                        List your startup for sale
+                        {config.sellStartupEnabled
+                          ? "List your startup for sale"
+                          : "Add your startup"}
                       </div>
                       <div className="text-xs text-muted-foreground">
-                        Connect your payment provider to verify revenue
+                        {config.sellStartupEnabled
+                          ? "Connect your payment provider to verify revenue"
+                          : "Add a startup to the verified directory"}
                       </div>
                     </button>
                     <a
@@ -264,7 +268,7 @@ export function Navbar({ onOpenAuth, onOpenSell }: NavbarProps) {
             }}
             className="block w-full text-left py-1.5 text-sm font-medium text-foreground cursor-pointer"
           >
-            List your startup for sale
+            {config.sellStartupEnabled ? "List your startup for sale" : "Add startup"}
           </button>
           <a
             href="#leaderboard"

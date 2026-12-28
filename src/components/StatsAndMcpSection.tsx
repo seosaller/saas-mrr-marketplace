@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { TrustMRRLogo } from "./ProviderBadge";
 import { BROWSE_STARTUPS, StartupListing } from "@/data/trustmrr-data";
+import { useSiteConfig } from "./SiteConfigProvider";
 
 function useCountUp(target: number, active: boolean, duration = 1100) {
   const [val, setVal] = useState(0);
@@ -45,6 +46,7 @@ export function StatsAndMcpSection({
   onOpenSell: () => void;
   onSelectStartup: (startup: StartupListing) => void;
 }) {
+  const { config } = useSiteConfig();
   const statsRef = useRef<HTMLDivElement | null>(null);
   const [inView, setInView] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -122,7 +124,7 @@ export function StatsAndMcpSection({
             className="w-full sm:w-auto h-10 px-5 rounded-md bg-primary text-primary-foreground text-sm font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer shadow-xs"
           >
             <Plus className="w-4 h-4" />
-            <span>Sell startup</span>
+            <span>{config.sellStartupEnabled ? "Sell startup" : "Add startup"}</span>
           </button>
         </div>
       </section>
@@ -448,7 +450,7 @@ export function StatsAndMcpSection({
               className="w-full sm:w-auto h-10 px-5 rounded-md bg-primary text-primary-foreground text-sm font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer shadow-xs"
             >
               <Plus className="w-4 h-4" />
-              <span>Sell startup</span>
+              <span>{config.sellStartupEnabled ? "Sell startup" : "Add startup"}</span>
             </button>
           </div>
         </div>

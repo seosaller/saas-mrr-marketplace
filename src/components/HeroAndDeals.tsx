@@ -130,7 +130,7 @@ export function HeroAndDeals({
             className="w-full sm:w-auto h-10 px-5 rounded-md bg-primary text-primary-foreground text-sm font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer shadow-xs shrink-0"
           >
             <Plus className="w-4 h-4" />
-            <span>Sell startup</span>
+            <span>{config.sellStartupEnabled ? "Sell startup" : "Add startup"}</span>
           </button>
         </div>
       </div>

@@ -305,6 +305,48 @@ export default function AdminPage() {
           onSubmit={saveConfig}
           className="rounded-xl border border-border bg-card p-6 space-y-4 text-xs"
         >
+          {/* Sell Startup Feature Toggle */}
+          <div className="flex items-center justify-between p-4 rounded-xl border border-border bg-muted/30">
+            <div>
+              <div className="text-sm font-bold text-foreground">
+                &ldquo;Sell startup&rdquo; Feature (Site-Wide)
+              </div>
+              <div className="text-xs text-muted-foreground">
+                When OFF, the site only shows &ldquo;+ Add startup&rdquo;. Turn ON to enable &ldquo;+ Sell startup&rdquo; live.
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                const nextCfg = {
+                  ...config,
+                  sellStartupEnabled: !config.sellStartupEnabled,
+                };
+                setConfig(nextCfg);
+                const res = await fetch("/api/admin/config", {
+                  method: "PUT",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(nextCfg),
+                });
+                if (res.ok) {
+                  await refreshConfig();
+                  flashToast(
+                    nextCfg.sellStartupEnabled
+                      ? "Sell startup is now LIVE on site!"
+                      : "Sell startup is now OFF (Add startup only)."
+                  );
+                }
+              }}
+              className={`px-4 py-2 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                config.sellStartupEnabled
+                  ? "bg-green-600 text-white"
+                  : "bg-muted text-muted-foreground border border-border"
+              }`}
+            >
+              {config.sellStartupEnabled ? "ON (Live)" : "OFF (Hidden)"}
+            </button>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block font-semibold text-foreground mb-1">

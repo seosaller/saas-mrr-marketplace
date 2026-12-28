@@ -23,6 +23,7 @@ import {
   toStartupSlug,
 } from "@/data/trustmrr-data";
 import { ProviderBadge } from "./ProviderBadge";
+import { useSiteConfig } from "./SiteConfigProvider";
 
 /* -------------------------------------------------------------------------- */
 /* 1. Pure Startup Search Modal (No signup/login gate)                        */
@@ -284,6 +285,225 @@ export function LoginModal({
 /* -------------------------------------------------------------------------- */
 /* 3. Sell Your Startup Modal                                                 */
 /* -------------------------------------------------------------------------- */
+export function AddStartupModal({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const router = useRouter();
+  const [url, setUrl] = useState("");
+  const [name, setName] = useState("");
+  const [category, setCategory] = useState("SaaS");
+  const [rev30d, setRev30d] = useState("2500");
+  const [askingPrice, setAskingPrice] = useState("45000");
+  const [desc, setDesc] = useState("");
+  const [logoUrl, setLogoUrl] = useState("");
+  const [fetching, setFetching] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [createdSlug, setCreatedSlug] = useState<string | null>(null);
+
+  if (!open) return null;
+
+  const fetchSite = async (raw: string) => {
+    const trimmed = raw.trim();
+    if (!trimmed) return;
+    setFetching(true);
+    try {
+      const res = await fetch("/api/fetch-site", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: trimmed }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          url: string;
+          name: string;
+          description: string;
+          logoUrl: string;
+        };
+        setUrl(data.url);
+        if (!name.trim()) setName(data.name);
+        if (!desc.trim()) setDesc(data.description);
+        setLogoUrl(data.logoUrl);
+      }
+    } finally {
+      setFetching(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || submitting) return;
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/startups", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          category,
+          revenue30d: Number(rev30d) || 2500,
+          askingPrice: Number(askingPrice) || 45000,
+          description: desc,
+          websiteUrl: url,
+          logoUrl,
+          apiKey: "verified_directory",
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { startup: { slug: string } };
+        setCreatedSlug(data.startup.slug);
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl relative"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          type="button"
+          aria-label="Close modal"
+          onClick={onClose}
+          className="absolute top-4 right-4 p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+        </button>
+
+        <h3 className="text-lg font-bold text-foreground mb-1">Add startup</h3>
+        <p className="text-xs text-muted-foreground mb-4">
+          Paste a startup URL to auto-fetch its logo, name, and description.
+        </p>
+
+        {createdSlug ? (
+          <div className="rounded-xl border border-green-500/30 bg-green-500/10 p-4 text-center space-y-3">
+            <ShieldCheck className="w-7 h-7 text-green-600 mx-auto" />
+            <div className="text-sm font-bold text-foreground">
+              Startup added!
+            </div>
+            <div className="flex justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const s = createdSlug;
+                  setCreatedSlug(null);
+                  onClose();
+                  router.push(`/startup/${s}`);
+                }}
+                className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold cursor-pointer"
+              >
+                Open Startup Page
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCreatedSlug(null);
+                  onClose();
+                }}
+                className="px-4 py-2 rounded-lg border border-border bg-background text-xs font-semibold cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-3 text-xs">
+            <div className="flex items-center gap-2">
+              {logoUrl && (
+                <img
+                  src={logoUrl}
+                  alt="Logo"
+                  className="w-9 h-9 rounded-lg border border-border object-cover shrink-0"
+                />
+              )}
+              <input
+                type="text"
+                autoFocus
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                onBlur={() => fetchSite(url)}
+                placeholder="Website URL (e.g. https://linear.app)"
+                className="flex-1 h-9 px-3 rounded-lg border border-input bg-background font-mono text-foreground"
+              />
+              <button
+                type="button"
+                onClick={() => fetchSite(url)}
+                disabled={fetching}
+                className="h-9 px-3 rounded-lg border border-border bg-background hover:bg-accent font-semibold cursor-pointer shrink-0"
+              >
+                {fetching ? "..." : "Fetch"}
+              </button>
+            </div>
+
+            <input
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Startup name *"
+              className="w-full h-9 px-3 rounded-lg border border-input bg-background text-foreground"
+            />
+
+            <div className="grid grid-cols-3 gap-2">
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="h-9 px-2 rounded-lg border border-input bg-background text-foreground"
+              >
+                <option value="SaaS">SaaS</option>
+                <option value="AI">AI</option>
+                <option value="Mobile apps">Mobile apps</option>
+                <option value="Productivity">Productivity</option>
+                <option value="Marketing">Marketing</option>
+                <option value="Developer tools">Developer tools</option>
+              </select>
+              <input
+                type="number"
+                value={rev30d}
+                onChange={(e) => setRev30d(e.target.value)}
+                placeholder="30d Rev ($)"
+                className="h-9 px-2.5 rounded-lg border border-input bg-background font-mono text-foreground"
+              />
+              <input
+                type="number"
+                value={askingPrice}
+                onChange={(e) => setAskingPrice(e.target.value)}
+                placeholder="Asking ($)"
+                className="h-9 px-2.5 rounded-lg border border-input bg-background font-mono text-foreground"
+              />
+            </div>
+
+            <input
+              type="text"
+              value={desc}
+              onChange={(e) => setDesc(e.target.value)}
+              placeholder="Short pitch / description"
+              className="w-full h-9 px-3 rounded-lg border border-input bg-background text-foreground"
+            />
+
+            <button
+              type="submit"
+              disabled={submitting || !name.trim()}
+              className="w-full h-10 rounded-lg bg-primary text-primary-foreground font-semibold text-sm disabled:opacity-40 hover:opacity-90 cursor-pointer"
+            >
+              {submitting ? "Adding..." : "Add startup"}
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function SellStartupModal({
   open,
   onClose,
@@ -291,6 +511,7 @@ export function SellStartupModal({
   open: boolean;
   onClose: () => void;
 }) {
+  const { config } = useSiteConfig();
   const router = useRouter();
   const [startupName, setStartupName] = useState("");
   const [category, setCategory] = useState("SaaS");
@@ -308,6 +529,10 @@ export function SellStartupModal({
   const [verifyMsg, setVerifyMsg] = useState<string>("");
 
   if (!open) return null;
+
+  if (!config.sellStartupEnabled) {
+    return <AddStartupModal open={open} onClose={onClose} />;
+  }
 
   const canSubmit =
     startupName.trim().length > 1 &&

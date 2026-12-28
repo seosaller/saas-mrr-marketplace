@@ -26,6 +26,7 @@ export interface SiteConfig {
   visitorsToday: number;
   footerLegal: string;
   contactEmail: string;
+  sellStartupEnabled: boolean;
   homeSections: HomeSectionConfig[];
   footerGroups: { title: string; links: string[] }[];
   leftSponsors: SponsorItem[];
@@ -59,6 +60,7 @@ export function getSiteConfig(): SiteConfig {
       footerLegal:
         "TrustMRR is run by JustShipIt Pte. Ltd., Singapore. Contact us at hi@marclou.com",
       contactEmail: "hi@marclou.com",
+      sellStartupEnabled: false,
       homeSections: [
         { id: "hero_deals", type: "hero_deals", title: "Hero, Best Deals & Testimonials", enabled: true },
         { id: "browse_startups", type: "browse_startups", title: "Browse Startups Grid", enabled: true },
